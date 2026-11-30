@@ -13,6 +13,8 @@ Every change people notice adds one line under `[Unreleased]` in the same commit
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-30
+
 ### Security
 
 - Chromium 156.0.8078.114 in the browser image (Debian DSA-6667-1): fixes CVE-2026-134401, a
