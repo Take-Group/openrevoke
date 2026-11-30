@@ -13,6 +13,12 @@ Every change people notice adds one line under `[Unreleased]` in the same commit
 
 ## [Unreleased]
 
+### Security
+
+- Chromium 156.0.8078.114 in the browser image (Debian DSA-6667-1): fixes CVE-2026-134401, a
+  critical flaw that let a crafted page run code outside the sandbox. The shared browser holds
+  the signed-in admin sessions of the browser connectors, so update soon.
+
 ## [0.3.0] - 2026-11-27
 
 ### Breaking
