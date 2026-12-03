@@ -72,7 +72,7 @@ services:
       retries: 5
 
   redis:
-    image: redis:8.10.3-alpine
+    image: redis:8.12.0-alpine
     # A fixed development password, so the app's Redis sign-in runs here as in compose.yaml.
     command: ["redis-server", "--requirepass", "open-revoke-dev"]
     environment:
