@@ -57,7 +57,7 @@ services:
       retries: 5
 
   redis:
-    image: redis:8.10.3-alpine
+    image: redis:8.12.0-alpine
     <<: *no-escalation
     # The password is a startup argument: Redis replaces its process title, so `ps` does not show
     # it. Empty (an .env from before 0.2) runs without one; `open-revoke update` generates it.
