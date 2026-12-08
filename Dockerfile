@@ -142,6 +142,7 @@ CMD ["supervisord", "--nodaemon", "--configuration", "/etc/supervisor/supervisor
 # amd64 only). CDP: 127.0.0.1:9222 in the container, socat exposes it on :9223 in
 # the compose network. noVNC: :6080. Details and traps: skills/backend/browser.md.
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS browser
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
 ENV TZ=UTC \
     DEBIAN_FRONTEND=noninteractive \
