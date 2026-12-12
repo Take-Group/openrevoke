@@ -24,7 +24,7 @@ and Redis from the official images.
     `docker/browser/packages.txt`; `ARG BROWSER_PACKAGES_HASH` before the install keys the
     layer cache in releases (`skills/backend/releases.md`, "Supply chain")
 
-  PostgreSQL (`postgres:18.7`, has `tzdata`) and Redis (`redis:8.10.3-alpine`)
+  PostgreSQL (`postgres:18.7`, has `tzdata`) and Redis (`redis:8.12.1-alpine`)
   are official images. The time zone is not set
   in the images: `TZ` from `.env` (default UTC), the panel without `NEXT_PUBLIC_TIME_ZONE`.
   Version: `ARG OPEN_REVOKE_VERSION` at the end of the `app` target (the layer cache

@@ -72,7 +72,7 @@ services:
       retries: 5
 
   redis:
-    image: redis:8.12.0-alpine
+    image: redis:8.12.1-alpine
     # A fixed development password, so the app's Redis sign-in runs here as in compose.yaml.
     command: ["redis-server", "--requirepass", "open-revoke-dev"]
     environment:
@@ -88,7 +88,7 @@ services:
       retries: 5
 
   temporal-schema-setup:
-    image: temporalio/admin-tools:1.32.2
+    image: temporalio/admin-tools:1.32.3
     environment:
       TZ: ${TZ:-UTC}
       DB: postgres12
@@ -105,7 +105,7 @@ services:
       postgres: { condition: service_healthy }
 
   temporal:
-    image: temporalio/server:1.32.2
+    image: temporalio/server:1.32.3
     environment:
       TZ: ${TZ:-UTC}
       DB: postgres12
@@ -130,7 +130,7 @@ services:
       start_period: 30s
 
   temporal-create-namespace:
-    image: temporalio/admin-tools:1.32.2
+    image: temporalio/admin-tools:1.32.3
     environment:
       TZ: ${TZ:-UTC}
       TEMPORAL_ADDRESS: temporal:7233

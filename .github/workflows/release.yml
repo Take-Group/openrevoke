@@ -72,7 +72,7 @@ jobs:
         id: version
         run: |
           version=${GITHUB_REF_NAME#v}
-          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::$GITHUB_REF_NAME is not vX.Y.Z or vX.Y.Z-suffix"
             exit 1
           fi
@@ -219,7 +219,7 @@ jobs:
           echo "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           helm push "$RUNNER_TEMP/chart/openrevoke-$VERSION.tgz" "oci://$CHART_REGISTRY" 2>&1 | tee "$RUNNER_TEMP/helm-push.log"
           digest=$(sed -n 's/^Digest: *//p' "$RUNNER_TEMP/helm-push.log" | tail -n 1)
-          echo "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$' || { echo "::error::helm push printed no digest"; exit 1; }
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::helm push printed no digest"; exit 1; }
           cosign sign --yes "$CHART@$digest"
           {
             echo "### Helm chart"

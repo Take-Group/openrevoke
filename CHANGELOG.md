@@ -13,6 +13,14 @@ Every change people notice adds one line under `[Unreleased]` in the same commit
 
 ## [Unreleased]
 
+### Security
+
+- The shared browser now uses Chromium 156.0.8078.149. It includes the fixes in Debian
+  DSA-6681-1 and DSA-6705-1, including three critical flaws in the latest update.
+- Compose and Helm now use Temporal 1.32.3 and Redis 8.12.1 with upstream security fixes.
+- Updated the panel's lint dependencies to cross-spawn 7.1.1 and minimatch 11.0.10.
+  These fix three Windows command and argument injection issues and a matcher cache bypass.
+
 ## [0.3.1] - 2026-11-30
 
 ### Security
