@@ -13,6 +13,8 @@ Every change people notice adds one line under `[Unreleased]` in the same commit
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-12
+
 ### Security
 
 - The shared browser now uses Chromium 156.0.8078.149. It includes the fixes in Debian
