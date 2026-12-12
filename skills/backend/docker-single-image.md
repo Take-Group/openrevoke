@@ -20,15 +20,15 @@ and Redis from the official images.
   - `backend-dev`: backend with dev dependencies (ruff), venv in `/opt/venv`,
     code mounted from the host (local dev stack)
   - `browser`: Chromium on Xvnc (TigerVNC) with noVNC and CDP (a separate container, not
-    in `app`; described in `skills/backend/browser.md`). Its Debian packages are listed in
-    `docker/browser/packages.txt`; `ARG BROWSER_PACKAGES_HASH` before the install keys the
-    layer cache in releases (`skills/backend/releases.md`, "Supply chain")
+    in `app`; described in `skills/backend/browser.md`). The image installs the packages in
+    `docker/browser/packages.txt` and extracts the static files from Debian's noVNC package.
+    `BROWSER_PACKAGES_HASH` keys the layer cache in releases (`skills/backend/releases.md`).
 
   PostgreSQL (`postgres:18.7`, has `tzdata`) and Redis (`redis:8.12.1-alpine`)
   are official images. The time zone is not set
   in the images: `TZ` from `.env` (default UTC), the panel without `NEXT_PUBLIC_TIME_ZONE`.
-  Version: `ARG OPEN_REVOKE_VERSION` at the end of the `app` target (the layer cache
-  stays), OCI labels. Releases: `skills/backend/releases.md`.
+  The `app` target declares `ARG OPEN_REVOKE_VERSION` before apt so each release picks up
+  Debian security updates. The frontend and backend build stages keep their caches.
 
   Intermediate stages of the `app` target: `bun-binary` (the `bun` binary),
   `frontend-build` (`bun run build`, standalone mode), `backend-build`

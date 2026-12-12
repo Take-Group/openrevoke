@@ -88,21 +88,23 @@ ENV TZ=UTC \
     PORT=3000 \
     PATH="/app/backend/.venv/bin:${PATH}"
 
+# Refresh the runtime packages for each release. The build stages keep their own cache.
+ARG OPEN_REVOKE_VERSION=dev
 # libatomic1: the Node.js driver bundled with the playwright package needs it
 # (connect_over_cdp to the browser container; no browser is downloaded here).
 RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
     && apt-get install --yes --no-install-recommends tzdata supervisor libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Fixed ids: the Helm chart runs the container as this user (runAsNonRoot needs a numeric user).
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --home-dir /app app
 
-# pip is not used at runtime: uv installs the dependencies at build time and
-# the app starts from the ready venv (/app/backend/.venv). Removing pip removes
-# its vendored libraries, which bring CVEs with them.
+# The app runs from the ready venv. Remove the installers and their bundled dependencies.
 RUN rm -rf /usr/local/lib/python3.14/site-packages/pip \
            /usr/local/lib/python3.14/site-packages/pip-*.dist-info \
-    && rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.14
+    && rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.14 \
+             /usr/local/bin/uv /usr/local/bin/uvx
 
 # JS runtime: a single binary, no full Node or Bun image
 COPY --from=bun-binary /usr/local/bin/bun /usr/local/bin/bun
@@ -119,8 +121,6 @@ COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-# Version last: a new number does not invalidate the cache of the layers above.
-ARG OPEN_REVOKE_VERSION=dev
 ENV OPEN_REVOKE_VERSION=${OPEN_REVOKE_VERSION}
 LABEL org.opencontainers.image.title="Open Revoke" \
       org.opencontainers.image.version="${OPEN_REVOKE_VERSION}" \
@@ -142,7 +142,6 @@ CMD ["supervisord", "--nodaemon", "--configuration", "/etc/supervisor/supervisor
 # amd64 only). CDP: 127.0.0.1:9222 in the container, socat exposes it on :9223 in
 # the compose network. noVNC: :6080. Details and traps: skills/backend/browser.md.
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS browser
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
 ENV TZ=UTC \
     DEBIAN_FRONTEND=noninteractive \
@@ -155,9 +154,16 @@ ENV TZ=UTC \
 # the key and rebuilds it. Without the key (a local build) Docker's cache decides as usual.
 ARG BROWSER_PACKAGES_HASH=local
 COPY docker/browser/packages.txt /tmp/browser-packages.txt
+# websockify serves noVNC's static files. Installing the full package would also pull in Node.js.
 RUN echo "Debian packages key: $BROWSER_PACKAGES_HASH" \
     && apt-get update \
+    && apt-get upgrade -y \
     && xargs -a /tmp/browser-packages.txt apt-get install --yes --no-install-recommends \
+    && cd /tmp && apt-get download novnc \
+    && dpkg-deb -x novnc_*.deb /tmp/novnc \
+    && mv /tmp/novnc/usr/share/novnc /usr/share/novnc \
+    && mv /tmp/novnc/usr/share/doc/novnc /usr/share/doc/novnc \
+    && rm -rf /tmp/novnc /tmp/novnc_*.deb \
     && rm -rf /var/lib/apt/lists/* /tmp/browser-packages.txt
 
 # /profile is the mount point of the `browser-profile` volume. A new named

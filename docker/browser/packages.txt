@@ -2,7 +2,6 @@ chromium
 tigervnc-standalone-server
 matchbox-window-manager
 x11-xserver-utils
-novnc
 websockify
 supervisor
 socat

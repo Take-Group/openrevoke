@@ -13,6 +13,11 @@ Every change people notice adds one line under `[Unreleased]` in the same commit
 
 ## [Unreleased]
 
+### Security
+
+- Refresh Debian packages in the app image on every release and update the Temporal Python SDK
+  to 1.38.0. The browser image now serves noVNC without installing Node.js and its dependencies.
+
 ## [0.3.2] - 2026-12-12
 
 ### Security
