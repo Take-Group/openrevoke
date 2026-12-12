@@ -23,7 +23,7 @@ port. Do not copy the volume. Removing the stack's volumes
 
 | File | What it does |
 |---|---|
-| `Dockerfile`, target `browser` | Debian trixie: `chromium`, `tigervnc-standalone-server` (Xvnc), `matchbox-window-manager`, `novnc`, `websockify`, `supervisor`, `socat`, fonts; user `browser` (uid 1000) |
+| `Dockerfile`, target `browser` | Debian trixie with Chromium, Xvnc, Matchbox, supervisor, socat and fonts. Websockify serves static files extracted from Debian's noVNC package without Node.js. Runs as `browser` (uid 1000). |
 | `docker/browser/supervisord.conf` | processes `xvnc`, `wm`, `chromium`, `cdp-proxy` (socat), `novnc` |
 | `docker/browser/entrypoint.sh` | removes the X lock after a container restart, sets `NOVNC_ALLOWED_ORIGINS` |
 | `docker/browser/apply-password-manager.sh` | queries `GET /api/browser/policy` and writes `password-manager.json` (`ExtensionInstallForcelist`, icon pinned through `ExtensionSettings.toolbar_pin`); prints "changed" when it changed |
