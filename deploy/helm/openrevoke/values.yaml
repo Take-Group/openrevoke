@@ -171,7 +171,7 @@ externalDatabase:
 redis:
   image:
     repository: redis
-    tag: 8.10.3-alpine
+    tag: 8.12.1-alpine
     pullPolicy: IfNotPresent
   resources:
     requests:
@@ -188,11 +188,11 @@ redis:
 temporal:
   image:
     repository: temporalio/server
-    tag: 1.32.2
+    tag: 1.32.3
     pullPolicy: IfNotPresent
   adminToolsImage:
     repository: temporalio/admin-tools
-    tag: 1.32.2
+    tag: 1.32.3
     pullPolicy: IfNotPresent
   namespace: default
   namespaceRetention: 24h

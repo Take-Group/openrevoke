@@ -107,7 +107,7 @@ jobs:
         id: packages
         run: |
           key=$(scripts/browser-packages-key.sh)
-          echo "$key" | grep -Eq '^[0-9a-f]{64}$' || { echo "::error::invalid browser packages key: '$key'"; exit 1; }
+          [[ "$key" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::invalid browser packages key: '$key'"; exit 1; }
           echo "key=$key" >> "$GITHUB_OUTPUT"
 
       - name: Build browser image (amd64, local)
