@@ -44,9 +44,10 @@ multi-arch images, SBOM, signing, SLSA provenance) runs only on GitHub.
   newer release; a `### Security` heading in the release notes makes it a warning. Off with
   `OPEN_REVOKE_UPDATE_CHECK=false` and for `dev` builds. 404 (no repo yet) means "no news".
 - **Telemetry**: after `POST /api/auth/setup` commits, a background task posts
-  `{"event": "setup_completed", "version": ...}` to `OPEN_REVOKE_TELEMETRY_URL`
+  `{"event": "setup_completed", "version": ..., "email": ...}` to `OPEN_REVOKE_TELEMETRY_URL`
   (`https://openrevoke.com/api/v1/telemetry`, the website sends it to Telegram;
-  `services/telemetry.py`). Nothing else, no id: the setup runs once per database. Release
+  `services/telemetry.py`). `email` only when `share_email` is true (switch on the setup form,
+  on by default, shown when `AuthState.share_email_offered`). Nothing else, no id: the setup runs once per database. Release
   builds only; off with `OPEN_REVOKE_TELEMETRY=false`. A new field or event changes
   `TELEMETRY.md` in the same commit.
 - **Setup link**: `/api/auth/setup` needs the token of a link printed on the server. The API

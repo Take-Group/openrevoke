@@ -62,6 +62,8 @@ export interface AuthState {
   registration_enabled: boolean;
   /** PUBLIC_URL: the address the panel expects to be opened at. */
   public_url: string;
+  /** First run with telemetry on: the setup form offers to send the admin's e-mail to the Open Revoke team. */
+  share_email_offered: boolean;
   /** Development only (OPEN_REVOKE_DEV_PREFILL): values for one-click form fill. */
   dev_prefill: DevPrefill | null;
 }
@@ -86,6 +88,8 @@ export interface SetupRequest {
   password: string;
   /** Token of the setup link printed on the server (`open-revoke setup-link`). */
   token: string;
+  /** Send `email` to the Open Revoke team (TELEMETRY.md). */
+  share_email: boolean;
 }
 
 export interface LoginRequest {

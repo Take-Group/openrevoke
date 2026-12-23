@@ -16909,6 +16909,12 @@
             "title": "Public Url",
             "description": "PUBLIC_URL: the address the panel expects to be opened at. The panel warns when it differs"
           },
+          "share_email_offered": {
+            "type": "boolean",
+            "title": "Share Email Offered",
+            "description": "First run with telemetry on: the form offers to send the admin's e-mail to the Open Revoke team",
+            "default": false
+          },
           "dev_prefill": {
             "anyOf": [
               {
@@ -17028,6 +17034,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File",
             "description": "CSV: app,email,username,display_name,role,status,kind"
@@ -17043,6 +17050,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File",
             "description": "CSV: email,first_name,last_name,employee_code,aliases,manager_email,department,job_title"
@@ -17060,6 +17068,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "format": "binary",
                 "contentMediaType": "application/octet-stream"
               },
               {
@@ -17076,6 +17085,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File",
             "description": "PNG, JPEG, WebP or SVG, at most 256 KB"
@@ -22656,6 +22666,12 @@
             "minLength": 20,
             "title": "Token",
             "description": "Token of the setup link printed on the server (`open-revoke setup-link`)"
+          },
+          "share_email": {
+            "type": "boolean",
+            "title": "Share Email",
+            "description": "Send `email` to the Open Revoke team, who may write to offer help (TELEMETRY.md)",
+            "default": false
           }
         },
         "type": "object",

@@ -8,9 +8,9 @@ reasoning behind them: [threat-model.md](threat-model.md). Reporting a vulnerabi
 
 - Self-hosted only: Docker Compose on one server or the Helm chart on Kubernetes. All data stays in
   the deployment's PostgreSQL and volumes, in the region and network you choose.
-- The maintainers run no service that receives your data. Outbound traffic: the SaaS APIs and admin
-  panels you connect, GitHub (hourly release check, can be turned off), one anonymous event after
-  the first setup (can be turned off; [TELEMETRY.md](../../TELEMETRY.md)), the exchange-rate API,
+- The maintainers run no service that receives your company's data. Outbound traffic: the SaaS APIs
+  and admin panels you connect, GitHub (hourly release check, can be turned off), one event after
+  the first setup, with the first admin's e-mail unless they switch that off (can be turned off; [TELEMETRY.md](../../TELEMETRY.md)), the exchange-rate API,
   the Slack workspace and the language model provider, only if you connect them.
 - Source code: MIT licence, public at https://github.com/Take-Group/openrevoke.
 

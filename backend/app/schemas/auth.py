@@ -141,6 +141,10 @@ class AuthState(BaseModel):
     public_url: str = Field(
         description="PUBLIC_URL: the address the panel expects to be opened at. The panel warns when it differs"
     )
+    share_email_offered: bool = Field(
+        default=False,
+        description="First run with telemetry on: the form offers to send the admin's e-mail to the Open Revoke team",
+    )
     dev_prefill: DevPrefill | None = Field(
         default=None, description="Development only: one-click form fill values; null without OPEN_REVOKE_DEV_PREFILL"
     )
@@ -156,6 +160,10 @@ class SetupRequest(BaseModel):
     email: Email
     password: Password
     token: Token = Field(description="Token of the setup link printed on the server (`open-revoke setup-link`)")
+    share_email: bool = Field(
+        default=False,
+        description="Send `email` to the Open Revoke team, who may write to offer help (TELEMETRY.md)",
+    )
 
 
 class SetupTokenCheck(BaseModel):

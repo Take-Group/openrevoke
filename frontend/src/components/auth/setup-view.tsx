@@ -12,10 +12,11 @@ import { CopyField } from "@/components/common/copy-button";
 import { CurrencySelect } from "@/components/common/currency-select";
 import { FormField } from "@/components/common/form-field";
 import { InlineError } from "@/components/common/notice";
+import { SwitchField } from "@/components/common/switch-field";
 import { TimeZoneSelect } from "@/components/common/time-zone-select";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useRestartAtLogin, useSetup, useSetupTokenCheck } from "@/hooks/use-auth";
+import { useAuthState, useRestartAtLogin, useSetup, useSetupTokenCheck } from "@/hooks/use-auth";
 import { errorMessage } from "@/lib/api/client";
 import type { AuthStep } from "@/lib/api/auth-types";
 import { detectTimeZone } from "@/lib/time-zones";
@@ -124,7 +125,9 @@ function SetupForm({ token }: { token: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
+  const [shareEmail, setShareEmail] = useState(true);
   const [step, setStep] = useState<AuthStep | null>(null);
+  const shareOffered = useAuthState().data?.share_email_offered ?? false;
   const setup = useSetup();
   const restart = useRestartAtLogin();
 
@@ -153,7 +156,16 @@ function SetupForm({ token }: { token: string }) {
         onSubmit={(event) => {
           event.preventDefault();
           setup.mutate(
-            { organization_name: draft.name, currency: draft.currency, timezone: draft.timezone, name, email, password, token },
+            {
+              organization_name: draft.name,
+              currency: draft.currency,
+              timezone: draft.timezone,
+              name,
+              email,
+              password,
+              token,
+              share_email: shareOffered && shareEmail,
+            },
             { onSuccess: setStep },
           );
         }}
@@ -178,6 +190,16 @@ function SetupForm({ token }: { token: string }) {
           onValue={setEmail}
         />
         <NewPasswordFields password={password} repeat={repeat} onPassword={setPassword} onRepeat={setRepeat} />
+        {shareOffered && (
+          <SwitchField
+            id="share-email"
+            label="Send my e-mail to the Open Revoke team"
+            hint="So we can write to you and offer help. Only this address and the version are sent. Turn it off to keep it private."
+            checked={shareEmail}
+            disabled={setup.isPending}
+            onChange={setShareEmail}
+          />
+        )}
         <FormError error={setup.error} />
         <div className="mt-1 flex gap-2">
           <Button type="button" variant="outline" size="lg" onClick={() => setStage("organization")} disabled={setup.isPending}>
