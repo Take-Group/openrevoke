@@ -13,6 +13,8 @@ Every change people notice adds one line under `[Unreleased]` in the same commit
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-23
+
 ### Added
 
 - The setup form has a switch **Send my e-mail to the Open Revoke team**, on by default. With it on,
