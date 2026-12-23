@@ -38,7 +38,7 @@ RUN bun run build
 
 
 # --- Backend build: Python dependencies and the app code --------------------
-FROM ghcr.io/astral-sh/uv:0.13.17-python3.14-trixie-slim@sha256:4648f52de7c1fa4f0c72f5db9e57aac7eb079ffa2c0be692b7fe39ac0fd50fd3 AS backend-build
+FROM ghcr.io/astral-sh/uv:0.14.0-python3.14-trixie-slim@sha256:e77ac878fd4efce2e1def4c187ce5c96b81ad57ef7a744adb29e668650479e02 AS backend-build
 
 WORKDIR /app/backend
 
@@ -59,7 +59,7 @@ RUN uv sync --frozen --no-dev
 # it. The services run `uv sync --frozen` at start, so a new dependency needs
 # only a restart of the service, not a rebuild.
 # libatomic1: the Node.js driver bundled with playwright (connect_over_cdp).
-FROM ghcr.io/astral-sh/uv:0.13.17-python3.14-trixie-slim@sha256:4648f52de7c1fa4f0c72f5db9e57aac7eb079ffa2c0be692b7fe39ac0fd50fd3 AS backend-dev
+FROM ghcr.io/astral-sh/uv:0.14.0-python3.14-trixie-slim@sha256:e77ac878fd4efce2e1def4c187ce5c96b81ad57ef7a744adb29e668650479e02 AS backend-dev
 
 ENV TZ=UTC \
     PYTHONUNBUFFERED=1 \
@@ -79,7 +79,7 @@ RUN uv sync --frozen --no-install-project
 
 
 # --- Final image: backend and frontend under one supervisor ----------------
-FROM ghcr.io/astral-sh/uv:0.13.17-python3.14-trixie-slim@sha256:4648f52de7c1fa4f0c72f5db9e57aac7eb079ffa2c0be692b7fe39ac0fd50fd3 AS app
+FROM ghcr.io/astral-sh/uv:0.14.0-python3.14-trixie-slim@sha256:e77ac878fd4efce2e1def4c187ce5c96b81ad57ef7a744adb29e668650479e02 AS app
 
 ENV TZ=UTC \
     PYTHONUNBUFFERED=1 \
