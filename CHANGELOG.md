@@ -13,8 +13,16 @@ Every change people notice adds one line under `[Unreleased]` in the same commit
 
 ## [Unreleased]
 
+### Added
+
+- The setup form has a switch **Send my e-mail to the Open Revoke team**, on by default. With it on,
+  the event sent after the setup also holds the first admin's e-mail, so we can offer help; with it
+  off, or with `OPEN_REVOKE_TELEMETRY=false`, no address leaves your server (`TELEMETRY.md`).
+
 ### Security
 
+- The shared browser now uses Chromium 156.0.8078.159 (Debian).
+- Updated Next.js to 16.5.1, cryptography to 51.0.1 and the other libraries of the panel and the API.
 - Refresh Debian packages in the app image on every release and update the Temporal Python SDK
   to 1.38.0. The browser image now serves noVNC without installing Node.js and its dependencies.
 

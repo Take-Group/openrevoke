@@ -71,12 +71,14 @@ def _set_cookie(response: Response, token: str) -> None:
 @router.get("/state", response_model=AuthState)
 async def get_auth_state(session: SessionDep, current: OptionalSessionDep) -> AuthState:
     organization = await sign_in.get_organization(session)
+    setup_required = await sign_in.setup_required(session)
     return AuthState(
-        setup_required=await sign_in.setup_required(session),
+        setup_required=setup_required,
         user=UserOut.model_validate(current.user) if current else None,
         organization=OrganizationOut.model_validate(organization) if organization else None,
         registration_enabled=bool(organization and organization.registration_enabled),
         public_url=settings.public_url,
+        share_email_offered=setup_required and telemetry.enabled(),
         dev_prefill=_dev_prefill(),
     )
 
@@ -104,11 +106,11 @@ async def check_setup_token(data: SetupTokenCheck) -> None:
 @router.post("/setup", response_model=AuthStep, status_code=status.HTTP_201_CREATED)
 async def setup(data: SetupRequest, session: SessionDep, background: BackgroundTasks) -> AuthStep:
     """First run only: create the organization and the first user (admin). Next step: optional TOTP setup."""
-    pending = await sign_in.setup(session, **data.model_dump())
+    pending = await sign_in.setup(session, **data.model_dump(exclude={"share_email"}))
     # Background tasks run before the session dependency commits: commit first, so only a
     # finished setup is reported. After the response, a slow telemetry server delays nothing.
     await session.commit()
-    background.add_task(telemetry.report, telemetry.SETUP_COMPLETED)
+    background.add_task(telemetry.report, telemetry.SETUP_COMPLETED, data.email if data.share_email else None)
     return _step(pending)
 
 

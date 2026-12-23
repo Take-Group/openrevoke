@@ -1,7 +1,8 @@
 # Telemetry
 
-Open Revoke sends one anonymous event so the team knows how many installations
-are set up. Nothing else is collected. The hourly update check (below) asks GitHub, not us.
+Open Revoke sends one event so the team knows how many installations are set up.
+It holds the e-mail of the first admin only if that admin leaves the switch on.
+Nothing else is collected. The hourly update check (below) asks GitHub, not us.
 
 ## What is sent
 
@@ -12,11 +13,17 @@ server sends one request:
 POST https://openrevoke.com/api/v1/telemetry
 Content-Type: application/json
 
-{"event": "setup_completed", "version": "0.5.0"}
+{"event": "setup_completed", "version": "0.3.3", "email": "admin@example.com"}
 ```
 
-That is all: no e-mail, no names, no organization name, no host name, no
-installation id, nothing about your people, apps or accounts. Like any HTTP
+`email` is there only when the switch **Send my e-mail to the Open Revoke team**
+on the setup form is on. It is on by default: turn it off and the request holds
+the event and the version only. We use the address to write to you and offer
+help with Open Revoke. The [privacy policy](https://openrevoke.com/privacy)
+says how long we keep it; to have it deleted, write to the address there.
+
+That is all: no names, no organization name, no host name, no installation id,
+nothing about your people, apps or accounts. Like any HTTP
 server, the receiving end sees the IP address of the request; it does not
 record it. The event is sent once per installation, because the setup runs
 once.
@@ -32,7 +39,8 @@ In `.env`:
 OPEN_REVOKE_TELEMETRY=false
 ```
 
-Then `open-revoke restart`. The code is `backend/app/services/telemetry.py`.
+Then `open-revoke restart`. Do it before you open the setup link: the event is not
+sent and the setup form does not show the switch. The code is `backend/app/services/telemetry.py`.
 
 ## Update check (not telemetry, its own switch)
 

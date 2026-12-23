@@ -34,7 +34,7 @@ class Settings(BaseSettings):
         default="https://api.github.com/repos/Take-Group/openrevoke/releases/latest",
         validation_alias="OPEN_REVOKE_UPDATE_URL",
     )
-    # One anonymous event when the first admin finishes the setup (TELEMETRY.md).
+    # One event when the first admin finishes the setup, with their e-mail if they agree (TELEMETRY.md).
     # Release builds only; false turns it off.
     telemetry: bool = Field(default=True, validation_alias="OPEN_REVOKE_TELEMETRY")
     telemetry_url: str = Field(
