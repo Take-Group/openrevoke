@@ -1,4 +1,4 @@
-# Publication of a release, called by release.yml after release-test.yml passed: multi-arch
+# Publication of a release, called by release.yml after ci.yml and release-test.yml passed: multi-arch
 # images pushed by digest, tagged and signed with cosign, the final release files with SHA256SUMS,
 # and GitHub artifact attestations (SLSA build provenance) of both images and every release file.
 #
@@ -6,8 +6,9 @@
 # (release-publish.yml), not of the caller. A verifier pins it with
 # `gh attestation verify --signer-workflow Take-Group/openrevoke/.github/workflows/release-publish.yml`,
 # which is GitHub's way to reach SLSA v1 Build Level 3 (docs: "Using artifact attestations and
-# reusable workflows to achieve SLSA v1 Build Level 3"). The images are built here; the release
-# files come from release-test.yml of the same run and the same commit.
+# reusable workflows to achieve SLSA v1 Build Level 3"). The images are built here from the layers
+# that release-test.yml built (artifacts cache-*), and their layer lists are compared; the release
+# files come from release-test.yml too. Both belong to the same run and the same commit.
 #
 # Its artifact release-files (the files, SHA256SUMS and the attestation bundle) belongs to the
 # calling run, so the release job of release.yml downloads it.
