@@ -11,7 +11,7 @@
 # The four tests run at the same time on the same image archives and the same release files. The
 # artifacts release-bundle, helm-chart and cache-* belong to the calling run, so the later jobs of
 # release.yml download them. The outputs let release-publish.yml build the same images from that
-# cache and check that the amd64 layers are the ones tested here.
+# cache and check that every published layer is the one built here (amd64: tested here).
 name: Release build and test
 
 on:
@@ -36,12 +36,18 @@ on:
       browser-packages-key-arm64:
         description: Key of the arm64 browser image's Debian packages (scripts/browser-packages-key.sh)
         value: ${{ jobs.images.outputs.browser-packages-key-arm64 }}
-      app-layers:
+      app-layers-amd64:
         description: SHA-256 of the tested amd64 app image's layer list (rootfs diff_ids)
-        value: ${{ jobs.images.outputs.app-layers }}
-      browser-layers:
+        value: ${{ jobs.images.outputs.app-layers-amd64 }}
+      app-layers-arm64:
+        description: SHA-256 of the arm64 app image's layer list (rootfs diff_ids)
+        value: ${{ jobs.images.outputs.app-layers-arm64 }}
+      browser-layers-amd64:
         description: SHA-256 of the tested amd64 browser image's layer list (rootfs diff_ids)
-        value: ${{ jobs.images.outputs.browser-layers }}
+        value: ${{ jobs.images.outputs.browser-layers-amd64 }}
+      browser-layers-arm64:
+        description: SHA-256 of the arm64 browser image's layer list (rootfs diff_ids)
+        value: ${{ jobs.images.outputs.browser-layers-arm64 }}
 
 permissions:
   contents: read
@@ -77,8 +83,10 @@ jobs:
     outputs:
       browser-packages-key-amd64: ${{ steps.packages.outputs.amd64 }}
       browser-packages-key-arm64: ${{ steps.packages.outputs.arm64 }}
-      app-layers: ${{ steps.layers.outputs.app }}
-      browser-layers: ${{ steps.layers.outputs.browser }}
+      app-layers-amd64: ${{ steps.layers.outputs.app-amd64 }}
+      app-layers-arm64: ${{ steps.layers.outputs.app-arm64 }}
+      browser-layers-amd64: ${{ steps.layers.outputs.browser-amd64 }}
+      browser-layers-arm64: ${{ steps.layers.outputs.browser-arm64 }}
     env:
       TARGET: ${{ matrix.image }}
       ARCH: ${{ matrix.arch }}
@@ -116,21 +124,20 @@ jobs:
           platforms: linux/${{ matrix.arch }}
           build-args: ${{ matrix.image == 'app' && format('OPEN_REVOKE_VERSION={0}', inputs.version) || format('BROWSER_PACKAGES_HASH={0}', steps.packages.outputs.key) }}
           tags: ${{ matrix.image == 'app' && env.IMAGE || env.BROWSER_IMAGE }}:${{ inputs.version }}
-          outputs: ${{ matrix.arch == 'amd64' && format('type=docker,dest={0}/{1}.tar', runner.temp, matrix.image) || 'type=cacheonly' }}
+          outputs: type=docker,dest=${{ runner.temp }}/${{ matrix.image }}.tar
           provenance: false
           sbom: false
           cache-to: type=local,mode=min,dest=${{ runner.temp }}/cache
 
-      # The publish job builds the amd64 images again from the cache and compares its layers with
-      # these, so the published amd64 images are the tested ones.
-      - name: Layers of the image under test
+      # The publish job builds the images again from the cache and compares its layers with these,
+      # so the published layers are the ones built here and the amd64 images are the tested ones.
+      - name: Layers of the image
         id: layers
-        if: matrix.arch == 'amd64'
         run: |
           archive="$RUNNER_TEMP/$TARGET.tar"
           config=$(tar -xOf "$archive" manifest.json | jq -r '.[0].Config')
           layers=$(tar -xOf "$archive" "$config" | jq -ce '.rootfs.diff_ids | select(length > 0)')
-          echo "$TARGET=$(echo "$layers" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "$TARGET-$ARCH=$(echo "$layers" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       # The layers in the archive and in the cache are compressed already.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -354,6 +361,13 @@ jobs:
         if: failure()
         run: (cd "$RUNNER_TEMP/fresh" && docker compose ps && docker compose logs --tail 200) || true
 
+      - name: Remove the fresh install
+        if: always()
+        run: |
+          if [ -x "$RUNNER_TEMP/fresh/open-revoke" ]; then
+            "$RUNNER_TEMP/fresh/open-revoke" uninstall --purge --yes || true
+          fi
+
   update:
     name: Test the update from the previous release
     needs: [images, files]
@@ -408,8 +422,8 @@ jobs:
           # Only `open-revoke update` below needs the images under test, so they load while the
           # previous release installs.
           (
-            docker load --input "$RUNNER_TEMP/images/app.tar"
-            docker load --input "$RUNNER_TEMP/images/browser.tar"
+            docker load --input "$RUNNER_TEMP/images/app.tar" \
+              && docker load --input "$RUNNER_TEMP/images/browser.tar"
           ) > "$RUNNER_TEMP/load.log" 2>&1 &
           load=$!
 
