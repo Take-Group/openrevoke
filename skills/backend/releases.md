@@ -150,17 +150,21 @@ OPEN_REVOKE_RELEASES_URL=file://$PWD/dist/releases \
   action: resolve the SHA of a release tag, never a branch.
 - **Base images are pinned by digest** in the `Dockerfile` (`tag@sha256:...`); Dependabot (`docker`)
   moves tag and digest together. The app upgrades Debian packages with each release.
-- **Browser image cache**: `scripts/browser-packages-key.sh` hashes the simulated Debian upgrade
-  and install plans for `docker/browser/packages.txt` and noVNC. The workflows pass that hash
-  as `BROWSER_PACKAGES_HASH`. Same key: the
-  package layer comes from the GitHub Actions cache (seconds instead of ~3 minutes); a new
-  Chromium or any other Debian fix changes the key and rebuilds the layer, so a release never
-  ships an old Chromium from the cache. amd64 in `release-publish.yml` reuses the tested key; arm64
-  computes its own on its runner.
+- **One build per image and platform**: `release-test.yml` builds both images for amd64 and arm64
+  at the same time and keeps the layers as artifacts of the run (`cache-<image>-<arch>`, a local
+  BuildKit cache). `release-publish.yml` builds from that cache, so it only adds labels, SBOM and
+  provenance and pushes. No GitHub Actions cache: an entry made on a tag is visible to that tag
+  only. Every release installs the newest Debian packages; `scripts/browser-packages-key.sh`
+  hashes the simulated upgrade and install plans for `docker/browser/packages.txt` and noVNC, and
+  both workflows pass the same hash as `BROWSER_PACKAGES_HASH`, one per platform.
+- **Tests at the same time**: Trivy, the fresh install, the update with the rollback, and the chart
+  on kind are separate jobs of `release-test.yml`. They load the same amd64 image archives
+  (`image-<image>` artifacts) and the same release files. `publish` in `release.yml` needs all of
+  them and the CI checks.
 - **Published amd64 = tested amd64**: `release-test.yml` outputs a hash of each tested image's
-  layer list (`RootFS.Layers`); `release-publish.yml` builds amd64 from the same cache and fails
-  when the pushed image's `diff_ids` differ (a cache miss would rebuild layers nobody tested).
-  Labels, SBOM and provenance live outside the layers. arm64 is not tested before publishing.
+  layer list (`rootfs.diff_ids`); `release-publish.yml` builds amd64 from the cache of the same run
+  and fails when the pushed image's `diff_ids` differ (a cache miss would rebuild layers nobody
+  tested). Labels, SBOM and provenance live outside the layers. arm64 is not tested before publishing.
 - **Trivy** (`release-test.yml`) scans both images before anything is pushed. A CRITICAL with a
   fixed version fails the release: bump the package or base image, or add the CVE to
   `.trivyignore` with a reason and a date to check again. HIGH and CRITICAL go to the Security tab.

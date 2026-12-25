@@ -3,11 +3,13 @@
 #   checks         the CI checks (ci.yml), from scratch: a tag made without release.sh is checked too
 #   prepare        version, pre-release or not, image tags, release notes from CHANGELOG.md,
 #                  previous stable release
-#   build-test     release-test.yml: amd64 images loaded into the runner's Docker (not pushed),
-#                  Trivy scan (a fixable CRITICAL stops the release), the release bundle, a fresh
-#                  install, an update from the previous release and a rollback, the Helm chart on kind
+#   build-test     release-test.yml, at the same time as the checks: images built for both platforms
+#                  (not pushed), then at the same time a Trivy scan (a fixable CRITICAL stops the
+#                  release), a fresh install, an update from the previous release and a rollback,
+#                  and the Helm chart on kind, all on amd64; the release bundle
 #   publish        release-publish.yml: multi-arch images (amd64 and arm64, each on a native
-#                  runner) with SBOM, pushed by digest (nothing is pushed before the tests pass);
+#                  runner) with SBOM, pushed by digest (nothing is pushed before the checks and
+#                  the tests pass);
 #                  one tag set per image (X.Y.Z, X.Y, latest; a pre-release only X.Y.Z), cosign
 #                  keyless signature; the final release files and SHA256SUMS; GitHub artifact
 #                  attestations (SLSA Build Level 3 provenance) of both images and every file
@@ -140,9 +142,10 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Previous stable release: ${previous:-none}. Image tags: $tags. Latest: $latest."
 
+  # Runs next to the checks. Nothing here is pushed; publish waits for both.
   build-test:
     name: Build and test
-    needs: [checks, prepare]
+    needs: [prepare]
     uses: ./.github/workflows/release-test.yml # zizmor: ignore[self-repository] actionlint does not know $/ yet; a release cannot be tested before a tag
     permissions:
       contents: read
@@ -159,7 +162,7 @@ jobs:
   # so the attestations carry its identity (SLSA v1 Build Level 3, see release-publish.yml).
   publish:
     name: Publish
-    needs: [prepare, build-test]
+    needs: [checks, prepare, build-test]
     uses: ./.github/workflows/release-publish.yml # zizmor: ignore[self-repository] actionlint does not know $/ yet; a release cannot be tested before a tag
     permissions:
       contents: read
@@ -170,7 +173,8 @@ jobs:
     with:
       version: ${{ needs.prepare.outputs.version }}
       tags: ${{ needs.prepare.outputs.tags }}
-      browser-packages-key: ${{ needs.build-test.outputs.browser-packages-key }}
+      browser-packages-key-amd64: ${{ needs.build-test.outputs.browser-packages-key-amd64 }}
+      browser-packages-key-arm64: ${{ needs.build-test.outputs.browser-packages-key-arm64 }}
       app-layers: ${{ needs.build-test.outputs.app-layers }}
       browser-layers: ${{ needs.build-test.outputs.browser-layers }}
     secrets:
