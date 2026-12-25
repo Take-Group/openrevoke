@@ -1,10 +1,17 @@
-# Build and test of a release, called by release.yml before anything is pushed: amd64 images
-# loaded into the runner's Docker, a Trivy scan of both images, the release bundle
-# (scripts/build-release.sh --skip-images), a fresh install with install.sh, an update from the
-# previous release with `open-revoke update` and a rollback, and the Helm chart installed and
-# upgraded on kind. Its artifacts (release-bundle, helm-chart) belong to the calling run, so the
-# later jobs of release.yml download them. Its outputs let release-publish.yml build the same
-# amd64 images from the cache and check that their layers are the ones tested here.
+# Build and test of a release, called by release.yml before anything is pushed.
+#
+#   images    both images for amd64 and arm64, each on its own native runner: amd64 as an archive
+#             for the tests below, both platforms as a build cache for release-publish.yml
+#   files     the release bundle (scripts/build-release.sh --skip-images) and the Helm chart
+#   scan      Trivy scan of both amd64 images
+#   install   a fresh install with install.sh
+#   update    an update from the previous release with `open-revoke update` and a rollback
+#   chart     the Helm chart installed and upgraded on kind
+#
+# The four tests run at the same time on the same image archives and the same release files. The
+# artifacts release-bundle, helm-chart and cache-* belong to the calling run, so the later jobs of
+# release.yml download them. The outputs let release-publish.yml build the same images from that
+# cache and check that the amd64 layers are the ones tested here.
 name: Release build and test
 
 on:
@@ -23,15 +30,18 @@ on:
         type: string
         required: true
     outputs:
-      browser-packages-key:
-        description: Key of the browser image's Debian packages (scripts/browser-packages-key.sh)
-        value: ${{ jobs.build-test.outputs.browser-packages-key }}
+      browser-packages-key-amd64:
+        description: Key of the amd64 browser image's Debian packages (scripts/browser-packages-key.sh)
+        value: ${{ jobs.images.outputs.browser-packages-key-amd64 }}
+      browser-packages-key-arm64:
+        description: Key of the arm64 browser image's Debian packages (scripts/browser-packages-key.sh)
+        value: ${{ jobs.images.outputs.browser-packages-key-arm64 }}
       app-layers:
         description: SHA-256 of the tested amd64 app image's layer list (rootfs diff_ids)
-        value: ${{ jobs.build-test.outputs.app-layers }}
+        value: ${{ jobs.images.outputs.app-layers }}
       browser-layers:
         description: SHA-256 of the tested amd64 browser image's layer list (rootfs diff_ids)
-        value: ${{ jobs.build-test.outputs.browser-layers }}
+        value: ${{ jobs.images.outputs.browser-layers }}
 
 permissions:
   contents: read
@@ -44,95 +54,176 @@ defaults:
 env:
   IMAGE: ghcr.io/take-group/openrevoke
   BROWSER_IMAGE: ghcr.io/take-group/openrevoke-browser
+  VERSION: ${{ inputs.version }}
 
 jobs:
-  build-test:
-    name: Build and test install and update (amd64)
-    runs-on: ubuntu-24.04
+  images:
+    name: Build ${{ matrix.image }} (${{ matrix.arch }})
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [app, browser]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          # GitHub only: native arm64 runner. Building Next.js under QEMU on an amd64 runner also
+          # works but is many times slower.
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
-    permissions:
-      contents: read
-      # Pulls the images of the previous release for the update test (needed while ghcr.io
-      # packages are private).
-      packages: read
-      # Trivy reports of the images go to the Security tab.
-      security-events: write
+    # Each output is set by one job of the matrix only.
     outputs:
-      browser-packages-key: ${{ steps.packages.outputs.key }}
+      browser-packages-key-amd64: ${{ steps.packages.outputs.amd64 }}
+      browser-packages-key-arm64: ${{ steps.packages.outputs.arm64 }}
       app-layers: ${{ steps.layers.outputs.app }}
       browser-layers: ${{ steps.layers.outputs.browser }}
     env:
-      VERSION: ${{ inputs.version }}
-      PREVIOUS: ${{ inputs.previous }}
+      TARGET: ${{ matrix.image }}
+      ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # Laid out like GitHub Releases (download/vX.Y.Z/, latest/download/VERSION), so install.sh
-      # and `open-revoke update` read it with OPEN_REVOKE_RELEASES_URL=file://...
-      - name: Release directory
-        run: echo "RELEASES=$RUNNER_TEMP/releases" >> "$GITHUB_ENV"
-
+      # cleanup: the runner is thrown away, removing the builder's state would only take time.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
+          cleanup: false
 
-      # The images under test are loaded into the runner's Docker with the release tags, so
-      # install.sh (`docker compose up --pull missing`) and `open-revoke update` use them instead
-      # of pulling. The publish job builds the same Dockerfile again from the same GitHub Actions
-      # cache, for both platforms.
-      - name: Build app image (amd64, local)
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          target: app
-          platforms: linux/amd64
-          build-args: OPEN_REVOKE_VERSION=${{ env.VERSION }}
-          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
-          load: true
-          push: false
-          provenance: false
-          sbom: false
-          cache-from: type=gha,scope=app-linux-amd64
-          cache-to: type=gha,mode=max,scope=app-linux-amd64
-
-      # The versions apt would install now for the browser image. Same key: the package layer
-      # comes from the cache; a newer Chromium or any other Debian fix: a new key, a fresh layer.
+      # The versions apt would install now for the browser image. The publish job passes the same
+      # key, so its package layer is the one built here.
       - name: Browser packages key
         id: packages
+        if: matrix.image == 'browser'
         run: |
           key=$(scripts/browser-packages-key.sh)
           [[ "$key" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::invalid browser packages key: '$key'"; exit 1; }
           echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "$ARCH=$key" >> "$GITHUB_OUTPUT"
 
-      - name: Build browser image (amd64, local)
+      # The archive has the release tag, so install.sh (`docker compose up --pull missing`) and
+      # `open-revoke update` use the loaded image instead of pulling. The cache goes to the publish
+      # job as an artifact of this run: the GitHub Actions cache takes most of a minute for one
+      # large layer, and an entry made on a tag is visible to that tag only. mode=min: the publish
+      # job needs the layers of the final image and no build stage.
+      - name: Build ${{ matrix.image }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          target: browser
-          build-args: BROWSER_PACKAGES_HASH=${{ steps.packages.outputs.key }}
-          platforms: linux/amd64
-          tags: ${{ env.BROWSER_IMAGE }}:${{ env.VERSION }}
-          load: true
-          push: false
+          target: ${{ matrix.image }}
+          platforms: linux/${{ matrix.arch }}
+          build-args: ${{ matrix.image == 'app' && format('OPEN_REVOKE_VERSION={0}', inputs.version) || format('BROWSER_PACKAGES_HASH={0}', steps.packages.outputs.key) }}
+          tags: ${{ matrix.image == 'app' && env.IMAGE || env.BROWSER_IMAGE }}:${{ inputs.version }}
+          outputs: ${{ matrix.arch == 'amd64' && format('type=docker,dest={0}/{1}.tar', runner.temp, matrix.image) || 'type=cacheonly' }}
           provenance: false
           sbom: false
-          cache-from: type=gha,scope=browser-linux-amd64
-          cache-to: type=gha,mode=max,scope=browser-linux-amd64
+          cache-to: type=local,mode=min,dest=${{ runner.temp }}/cache
 
-      # The publish job builds the amd64 images again from the same cache and compares its layers
-      # with these, so the published amd64 images are the tested ones.
-      - name: Layers of the tested images
+      # The publish job builds the amd64 images again from the cache and compares its layers with
+      # these, so the published amd64 images are the tested ones.
+      - name: Layers of the image under test
         id: layers
+        if: matrix.arch == 'amd64'
         run: |
-          layers() { docker inspect -f '{{json .RootFS.Layers}}' "$1" | jq -c . | sha256sum | cut -d' ' -f1; }
-          echo "app=$(layers "$IMAGE:$VERSION")" >> "$GITHUB_OUTPUT"
-          echo "browser=$(layers "$BROWSER_IMAGE:$VERSION")" >> "$GITHUB_OUTPUT"
+          archive="$RUNNER_TEMP/$TARGET.tar"
+          config=$(tar -xOf "$archive" manifest.json | jq -r '.[0].Config')
+          layers=$(tar -xOf "$archive" "$config" | jq -ce '.rootfs.diff_ids | select(length > 0)')
+          echo "$TARGET=$(echo "$layers" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      # The layers in the archive and in the cache are compressed already.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.arch == 'amd64'
+        with:
+          name: image-${{ matrix.image }}
+          path: ${{ runner.temp }}/${{ matrix.image }}.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cache-${{ matrix.image }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/cache/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  files:
+    name: Release bundle and Helm chart
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The bundle comes from scripts/build-release.sh itself, so the workflow and a local release
+      # cannot drift apart. The script builds images only for one platform and never pushes, so
+      # it runs with --skip-images; the images are the job above and the publish job.
+      - name: Build the release bundle
+        run: scripts/build-release.sh "$VERSION" --skip-images --out "$RUNNER_TEMP/releases"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/releases/download/v${{ inputs.version }}/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-directory
+          path: ${{ runner.temp }}/releases/
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+
+      # Packaged once: the kind test below installs this file and the chart job pushes the same one.
+      # Chart.yaml gets this version's image tags (Artifact Hub scans them) and the pre-release flag.
+      - name: Package the Helm chart
+        env:
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          chart=deploy/helm/openrevoke
+          sed -i -E "s#($IMAGE(-browser)?):[^[:space:]]+#\1:$VERSION#" "$chart/Chart.yaml"
+          yq -i '.annotations."artifacthub.io/prerelease" = strenv(PRERELEASE)' "$chart/Chart.yaml"
+          grep -F "$IMAGE:$VERSION" "$chart/Chart.yaml" && grep -F "$BROWSER_IMAGE:$VERSION" "$chart/Chart.yaml"
+          helm lint --strict "$chart"
+          helm package "$chart" --version "$VERSION" --app-version "$VERSION" --destination "$RUNNER_TEMP/chart"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: helm-chart
+          path: ${{ runner.temp }}/chart/openrevoke-${{ inputs.version }}.tgz
+          if-no-files-found: error
+
+  scan:
+    name: Trivy
+    needs: [images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Trivy reports of the images go to the Security tab.
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Images under test
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+
+      - name: Load the images into Docker
+        run: |
+          docker load --input "$RUNNER_TEMP/images/app.tar"
+          docker load --input "$RUNNER_TEMP/images/browser.tar"
 
       # Vulnerability scan of the images about to be released. A CRITICAL vulnerability that has
       # a fixed version stops the release: bump the package or the base image. Accepted findings
@@ -195,17 +286,33 @@ jobs:
           sarif_file: trivy-browser.sarif
           category: trivy-browser-image
 
-      # The bundle comes from scripts/build-release.sh itself, so the workflow and a local release
-      # cannot drift apart. The script builds images only for one platform and never pushes, so
-      # it runs with --skip-images; the images are the job above and the publish job below.
-      - name: Build the release bundle
-        run: scripts/build-release.sh "$VERSION" --skip-images --out "$RELEASES"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+  install:
+    name: Test a fresh install
+    needs: [images, files]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RELEASES: ${{ github.workspace }}/releases
+    steps:
+      - name: Images under test
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-bundle
-          path: ${{ runner.temp }}/releases/download/v${{ inputs.version }}/
-          if-no-files-found: error
+          pattern: image-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+
+      - name: Load the images into Docker
+        run: |
+          docker load --input "$RUNNER_TEMP/images/app.tar"
+          docker load --input "$RUNNER_TEMP/images/browser.tar"
+
+      # Laid out like GitHub Releases (download/vX.Y.Z/, latest/download/VERSION), so install.sh
+      # and `open-revoke update` read it with OPEN_REVOKE_RELEASES_URL=file://...
+      - name: Release directory
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-directory
+          path: ${{ github.workspace }}/releases
 
       - name: Test a fresh install
         run: |
@@ -234,16 +341,54 @@ jobs:
           grep -Eq "^Running: +$VERSION\$" "$RUNNER_TEMP/fresh-version.txt" \
             || { echo "::error::the running app does not report $VERSION"; exit 1; }
 
+          # The host command: a restart of the whole stack, then a new setup link that works.
+          "$dir/open-revoke" restart
+          token=$("$dir/open-revoke" setup-link | grep -Eo '/setup\?token=[A-Za-z0-9_-]+' | tail -n 1 | cut -d= -f2)
+          [ -n "$token" ] || { echo "::error::setup-link printed no link"; exit 1; }
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$panel/api/auth/setup/check" \
+            -H 'Content-Type: application/json' -H 'X-Open-Revoke-Client: 1' \
+            -d "{\"token\": \"$token\"}")
+          [ "$code" = 204 ] || { echo "::error::the setup link was refused after the restart ($code)"; exit 1; }
+
       - name: Logs of the fresh install
         if: failure()
         run: (cd "$RUNNER_TEMP/fresh" && docker compose ps && docker compose logs --tail 200) || true
 
-      - name: Remove the fresh install
-        if: always()
-        run: |
-          if [ -x "$RUNNER_TEMP/fresh/open-revoke" ]; then
-            "$RUNNER_TEMP/fresh/open-revoke" uninstall --purge --yes || true
-          fi
+  update:
+    name: Test the update from the previous release
+    needs: [images, files]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Pulls the images of the previous release (needed while ghcr.io packages are private).
+      packages: read
+    env:
+      PREVIOUS: ${{ inputs.previous }}
+      RELEASES: ${{ github.workspace }}/releases
+      # Compose takes it before the value in .env: no telemetry event from the test installation.
+      OPEN_REVOKE_TELEMETRY: "false"
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Images under test
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+
+      # Laid out like GitHub Releases (download/vX.Y.Z/, latest/download/VERSION), so install.sh
+      # and `open-revoke update` read it with OPEN_REVOKE_RELEASES_URL=file://...
+      - name: Release directory
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-directory
+          path: ${{ github.workspace }}/releases
 
       - name: No earlier release to update from
         if: inputs.previous == ''
@@ -260,6 +405,14 @@ jobs:
           password="release-check-$(openssl rand -hex 12)"
           echo "::add-mask::$password"
 
+          # Only `open-revoke update` below needs the images under test, so they load while the
+          # previous release installs.
+          (
+            docker load --input "$RUNNER_TEMP/images/app.tar"
+            docker load --input "$RUNNER_TEMP/images/browser.tar"
+          ) > "$RUNNER_TEMP/load.log" 2>&1 &
+          load=$!
+
           curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v$PREVIOUS/install.sh" \
             -o "$RUNNER_TEMP/install-previous.sh"
           sh "$RUNNER_TEMP/install-previous.sh" --yes --version "$PREVIOUS" --dir "$dir" \
@@ -268,11 +421,10 @@ jobs:
           grep -Eq '/setup\?token=' "$RUNNER_TEMP/previous.log" \
             || { echo "::error::install.sh of $PREVIOUS printed no setup link"; exit 1; }
 
-          # The setup below would send the telemetry event of a real installation (TELEMETRY.md),
-          # so this test installation turns it off first. The restart may change the setup token:
-          # ask for a fresh link.
-          echo "OPEN_REVOKE_TELEMETRY=false" >> "$dir/.env"
-          "$dir/open-revoke" restart
+          # The setup below would send the telemetry event of a real installation (TELEMETRY.md):
+          # the job's OPEN_REVOKE_TELEMETRY=false has to be in the container before it.
+          telemetry=$(cd "$dir" && docker compose exec -T app printenv OPEN_REVOKE_TELEMETRY)
+          [ "$telemetry" = false ] || { echo "::error::telemetry is on in the test installation"; exit 1; }
           token=$("$dir/open-revoke" setup-link | grep -Eo '/setup\?token=[A-Za-z0-9_-]+' | tail -n 1 | cut -d= -f2)
           [ -n "$token" ] || { echo "::error::setup-link of $PREVIOUS printed no link"; exit 1; }
 
@@ -288,6 +440,7 @@ jobs:
 
           # From here on the installation reads releases from the bundle built above.
           echo "OPEN_REVOKE_RELEASES_URL=file://$RELEASES" >> "$dir/.env"
+          wait "$load" || { cat "$RUNNER_TEMP/load.log"; echo "::error::docker load of the images under test failed"; exit 1; }
           "$dir/open-revoke" update --to "$VERSION" --yes
           "$dir/open-revoke" version | tee "$RUNNER_TEMP/updated-version.txt"
           grep -Eq "^Running: +$VERSION\$" "$RUNNER_TEMP/updated-version.txt" \
@@ -305,37 +458,39 @@ jobs:
         if: failure() && inputs.previous != ''
         run: (cd "$RUNNER_TEMP/update" && docker compose ps && docker compose logs --tail 200) || true
 
-      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+  chart:
+    name: Test the Helm chart on kind
+    needs: [images, files]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Images under test
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
 
-      # Packaged once: the kind test below installs this file and the chart job pushes the same one.
-      # Chart.yaml gets this version's image tags (Artifact Hub scans them) and the pre-release flag.
-      - name: Package the Helm chart
-        env:
-          PRERELEASE: ${{ inputs.prerelease }}
-        run: |
-          chart=deploy/helm/openrevoke
-          sed -i -E "s#($IMAGE(-browser)?):[^[:space:]]+#\1:$VERSION#" "$chart/Chart.yaml"
-          yq -i '.annotations."artifacthub.io/prerelease" = strenv(PRERELEASE)' "$chart/Chart.yaml"
-          grep -F "$IMAGE:$VERSION" "$chart/Chart.yaml" && grep -F "$BROWSER_IMAGE:$VERSION" "$chart/Chart.yaml"
-          helm lint --strict "$chart"
-          helm package "$chart" --version "$VERSION" --app-version "$VERSION" --destination "$RUNNER_TEMP/chart"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: helm-chart
-          path: ${{ runner.temp }}/chart/openrevoke-${{ inputs.version }}.tgz
-          if-no-files-found: error
+          path: ${{ runner.temp }}/chart
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
 
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           cluster_name: or-release
+          # `helm install --wait` waits for the node too; the images load in the meantime.
+          wait: 0s
 
       # The images built above, loaded into kind (pull policy IfNotPresent), so nothing is pulled
       # from ghcr.io for Open Revoke itself. --wait: every pod ready, init containers included
       # (PostgreSQL, Temporal's schema and namespace, the app's migrations).
       - name: Test the Helm chart on kind
         run: |
-          kind load docker-image --name or-release "$IMAGE:$VERSION" "$BROWSER_IMAGE:$VERSION"
+          kind load image-archive --name or-release "$RUNNER_TEMP/images/app.tar"
+          kind load image-archive --name or-release "$RUNNER_TEMP/images/browser.tar"
           chart="$RUNNER_TEMP/chart/openrevoke-$VERSION.tgz"
           helm install or "$chart" --namespace or --create-namespace \
             --set app.telemetry=false --set app.updateCheck=false --wait --timeout 15m
