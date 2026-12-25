@@ -38,20 +38,22 @@ jobs:
           POSTGRES_DB: open_revoke
         ports:
           - 5432:5432
+        # Over TCP: the server that initializes the data directory answers on the socket only and
+        # must not count as ready.
         options: >-
-          --health-cmd "pg_isready -U postgres -d open_revoke"
-          --health-interval 5s
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d open_revoke"
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 20
+          --health-retries 100
       redis:
         image: redis:8.12.1-alpine
         ports:
           - 6379:6379
         options: >-
           --health-cmd "redis-cli ping"
-          --health-interval 5s
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 20
+          --health-retries 100
     env:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/open_revoke
       REDIS_URL: redis://localhost:6379/0
@@ -112,14 +114,21 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Lint
-        run: bun run lint
-
-      - name: Typecheck
-        run: bun run typecheck
-
-      - name: Build
-        run: bun run build
+      # ESLint reads only the sources, so it runs next to the typecheck and the build. Those two stay
+      # in order: `next build` writes .next/types, which tsc reads. Every check runs, and any failure
+      # fails the step.
+      - name: Lint, typecheck and build
+        run: |
+          bun run lint > "$RUNNER_TEMP/lint.log" 2>&1 &
+          lint=$!
+          failed=0
+          bun run typecheck || { failed=1; echo "::error::bun run typecheck failed"; }
+          bun run build || { failed=1; echo "::error::bun run build failed"; }
+          wait "$lint" || { failed=1; echo "::error::bun run lint failed"; }
+          echo "::group::bun run lint"
+          cat "$RUNNER_TEMP/lint.log"
+          echo "::endgroup::"
+          exit "$failed"
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
