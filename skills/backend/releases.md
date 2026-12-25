@@ -161,10 +161,11 @@ OPEN_REVOKE_RELEASES_URL=file://$PWD/dist/releases \
   on kind are separate jobs of `release-test.yml`. They load the same amd64 image archives
   (`image-<image>` artifacts) and the same release files. `publish` in `release.yml` needs all of
   them and the CI checks.
-- **Published amd64 = tested amd64**: `release-test.yml` outputs a hash of each tested image's
-  layer list (`rootfs.diff_ids`); `release-publish.yml` builds amd64 from the cache of the same run
-  and fails when the pushed image's `diff_ids` differ (a cache miss would rebuild layers nobody
-  tested). Labels, SBOM and provenance live outside the layers. arm64 is not tested before publishing.
+- **Published layers = built layers**: `release-test.yml` outputs a hash of each image's layer list
+  (`rootfs.diff_ids`), for both platforms; `release-publish.yml` builds from the cache of the same
+  run and fails when the pushed image's `diff_ids` differ (a cache miss would rebuild layers nobody
+  checked). So published amd64 = tested amd64. Labels, SBOM and provenance live outside the layers.
+  arm64 is not tested before publishing.
 - **Trivy** (`release-test.yml`) scans both images before anything is pushed. A CRITICAL with a
   fixed version fails the release: bump the package or base image, or add the CVE to
   `.trivyignore` with a reason and a date to check again. HIGH and CRITICAL go to the Security tab.

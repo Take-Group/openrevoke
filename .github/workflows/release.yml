@@ -175,8 +175,10 @@ jobs:
       tags: ${{ needs.prepare.outputs.tags }}
       browser-packages-key-amd64: ${{ needs.build-test.outputs.browser-packages-key-amd64 }}
       browser-packages-key-arm64: ${{ needs.build-test.outputs.browser-packages-key-arm64 }}
-      app-layers: ${{ needs.build-test.outputs.app-layers }}
-      browser-layers: ${{ needs.build-test.outputs.browser-layers }}
+      app-layers-amd64: ${{ needs.build-test.outputs.app-layers-amd64 }}
+      app-layers-arm64: ${{ needs.build-test.outputs.app-layers-arm64 }}
+      browser-layers-amd64: ${{ needs.build-test.outputs.browser-layers-amd64 }}
+      browser-layers-arm64: ${{ needs.build-test.outputs.browser-layers-arm64 }}
     secrets:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 

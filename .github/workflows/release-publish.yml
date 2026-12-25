@@ -32,12 +32,20 @@ on:
         description: Browser packages key of the arm64 image in the cache (release-test.yml)
         type: string
         required: true
-      app-layers:
+      app-layers-amd64:
         description: SHA-256 of the tested amd64 app image's layer list (release-test.yml)
         type: string
         required: true
-      browser-layers:
+      app-layers-arm64:
+        description: SHA-256 of the arm64 app image's layer list (release-test.yml)
+        type: string
+        required: true
+      browser-layers-amd64:
         description: SHA-256 of the tested amd64 browser image's layer list (release-test.yml)
+        type: string
+        required: true
+      browser-layers-arm64:
+        description: SHA-256 of the arm64 browser image's layer list (release-test.yml)
         type: string
         required: true
     secrets:
@@ -117,7 +125,7 @@ jobs:
       - name: Image parameters
         id: image
         env:
-          PACKAGES_KEY: ${{ matrix.arch == 'amd64' && inputs.browser-packages-key-amd64 || inputs.browser-packages-key-arm64 }}
+          PACKAGES_KEY: ${{ inputs[format('browser-packages-key-{0}', matrix.arch)] }}
         run: |
           case $TARGET in
             app)
@@ -162,19 +170,19 @@ jobs:
           provenance: mode=max
           cache-from: type=local,src=${{ runner.temp }}/cache
 
-      # The amd64 images must be the ones release-test.yml tested: same layers, only labels and
-      # attestations differ. A cache miss would rebuild layers that nobody tested; it stops here.
-      - name: Published amd64 layers are the tested ones
-        if: matrix.arch == 'amd64'
+      # The images must be the ones release-test.yml built, and on amd64 tested: same layers, only
+      # labels and attestations differ. A cache miss or another cache would publish layers that
+      # nobody checked; it stops here, before any tag points at them.
+      - name: Published layers are the ones built before the tests
         env:
           PUBLISHED: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
-          TESTED_LAYERS: ${{ matrix.image == 'app' && inputs.app-layers || inputs.browser-layers }}
+          BUILT_LAYERS: ${{ inputs[format('{0}-layers-{1}', matrix.image, matrix.arch)] }}
         run: |
           got=$(docker buildx imagetools inspect "$PUBLISHED" --format '{{json .Image.RootFS.DiffIDs}}' \
             | jq -c . | sha256sum | cut -d' ' -f1)
-          [ "$got" = "$TESTED_LAYERS" ] \
-            || { echo "::error::$PUBLISHED has other layers than the tested image ($got, tested $TESTED_LAYERS)"; exit 1; }
-          echo "$PUBLISHED: layers match the tested image"
+          [ "$got" = "$BUILT_LAYERS" ] \
+            || { echo "::error::$PUBLISHED has other layers than release-test.yml built ($got, built $BUILT_LAYERS)"; exit 1; }
+          echo "$PUBLISHED: layers match the image of release-test.yml"
 
       - name: Keep the digest
         env:
