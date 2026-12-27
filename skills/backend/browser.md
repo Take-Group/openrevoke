@@ -48,7 +48,7 @@ port. Do not copy the volume. Removing the stack's volumes
 
 Processes under supervisor (user `browser`, not root):
 
-1. `Xvnc :99` (TigerVNC, since 2026-11-23 instead of Xvfb + x11vnc): X server
+1. `Xvnc :99` (TigerVNC): X server
    and VNC in one, VNC only on `127.0.0.1:5900` (`-localhost`), no password.
    The screen starts at 2560x1440, Chromium at scale 2 (`--force-device-scale-factor=2`):
    two screen pixels per CSS pixel, so the live view is sharp on a Retina screen.
@@ -83,7 +83,7 @@ Processes under supervisor (user `browser`, not root):
    policy).
 
 Healthcheck: `curl http://127.0.0.1:9222/json/version` in the container.
-CDP is not published on the host.
+Only the dev stack publishes CDP on the host (`127.0.0.1:18415`).
 
 ## Pitfalls
 

@@ -31,13 +31,12 @@ for the person who wrote, per-app policy decides if an admin approves it.
 App discovery scans Google Workspace sign-in logs for apps people use with
 the company account. The code must work for any company, not only one.
 
-Connectors are checked on the test connectors, not yet on real accounts.
+Which connectors were checked on a real account: `docs/connectors/README.md`, "List".
 
 ## Files
 
-- `.agents/`: skills (explore, verify, diagnose, harness).
-- `.claude/`: `skills` symlink to `.agents/skills` for Claude Code.
-- `.github/`: own AGENTS.md in `workflows/`. CI (ruff, `alembic check`, panel, Helm, ShellCheck), release on tag `v*` (images, SBOM, cosign, SLSA L3, chart; Trivy, install, update and kind tests), CodeQL, zizmor, Scorecard, Dependabot. Actions pinned to SHA.
+- `.agents/`, `.claude/`: skills (table below); `.claude/skills` is a symlink for Claude Code.
+- `.github/`: own AGENTS.md in `workflows/`. CI (ruff, `alembic check`, tests, panel, Helm, ShellCheck), release on tag `v*` (images, SBOM, cosign, SLSA L3, chart; Trivy, install, update and kind tests), CodeQL, zizmor, Scorecard. Actions pinned to SHA.
 - `.dockerignore`, `.gitignore`: build context and git filters.
 - `.trivyignore`: vulnerabilities a release accepts, each with a reason.
 - `.env.example`: template of the git-ignored `.env`; `install.sh` fills it.
@@ -86,8 +85,6 @@ dc exec web bun run lint
 dc exec web bun run typecheck
 ```
 
-A noticeable change also adds a line to `CHANGELOG.md`.
-
 Then check the behaviour in the running stack: call the endpoint
 (`curl http://localhost:18411/...`), run the workflow, open the
 page (http://localhost:18410/people). After an endpoint or schema change refresh the
@@ -104,12 +101,11 @@ password manager, never in the repo or in fixtures.
 
 ## Task to skill
 
-Procedures in `.agents/skills/` (Claude Code finds them through the
-`.claude/skills` symlink). Feature skills are in the next section.
+Procedures. Feature skills are in the next section.
 
 | Task | Skill |
 |---|---|
-| unfamiliar area, 3+ unread files, backend + frontend | [explore](.agents/skills/explore/SKILL.md) (subagent `open-revoke-explore`) |
+| unfamiliar area, 3+ unread files, backend + frontend | [explore](.agents/skills/explore/SKILL.md) |
 | bug, error, stuck workflow, wrong data | [diagnose](.agents/skills/diagnose/SKILL.md) |
 | end of every change: checks, stack run, local commit | [verify](.agents/skills/verify/SKILL.md) |
 | `AGENTS.md`, folder map, skill, subagent, hook | [harness](.agents/skills/harness/SKILL.md) |

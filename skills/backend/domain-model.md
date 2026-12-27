@@ -25,7 +25,7 @@ and the frontend takes its types from it.
 | `backend/app/services/actions.py`, `offboarding.py`, `onboarding.py`, `capabilities.py` | actions, status transitions, offboarding, onboarding; execution and verification: `skills/backend/actions.md` |
 | `backend/app/services/access/profiles.py` and `profile_*.py` | access profiles: apps with roles, assignment, drift (`skills/backend/access-profiles.md`) |
 | `backend/app/services/dashboard.py` | counts, monthly cost, alerts (also `profile_access_missing` per access profile) |
-| `backend/app/services/audit.py` | `record()`: every write appends an `audit_event` (actor `local`, `app_id`, `person_id`) |
+| `backend/app/services/audit.py` | `record()`: every write appends an `audit_event` (actor: the signed-in user's e-mail, `local` in workflows and the CLI; `app_id`, `person_id`) |
 | `backend/app/services/presenters.py` | builds response schemas from models |
 | `backend/app/services/errors.py`, `backend/app/api/errors.py` | domain errors and their mapping to 404, 409, 400 |
 | `backend/app/schemas/*.py`, `backend/app/api/*.py` | Pydantic schemas and routers under `/api` |
@@ -141,8 +141,6 @@ and the frontend takes its types from it.
   before it creates an action.
 - PATCH changes only the fields present in the request (`model_fields_set`).
   `null` in an account's `person_id` is a manual unassignment.
-- Endpoints that are not built yet return 501 `{"detail": "Not implemented
-  yet"}` with the final response schema in OpenAPI.
 - `operationId` is the name of the endpoint function, e.g. `list_people`.
 
 ## How to extend

@@ -57,8 +57,7 @@ more than 30% of an app's accounts stops.
 
 ## Vulnerability management
 
-- Dependencies: lockfiles, weekly Dependabot updates, a daily Trivy scan of the repository, and a
-  Trivy scan of both images in every release (a fixable CRITICAL stops the release).
+- Dependencies: lockfiles, a daily Trivy scan of the repository, and a Trivy scan of both images in every release (a fixable CRITICAL stops the release).
 - Code: CodeQL, zizmor for the CI workflows, dependency review, OpenSSF Scorecard.
 - Fixes: security releases carry a `Security` section; the panel tells admins about them. Only the
   latest MINOR line gets fixes ([SECURITY.md](../../SECURITY.md)).

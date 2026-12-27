@@ -5,7 +5,7 @@
 The panel shows costs in the organization currency (the first admin picks it
 in setup, an admin changes it in `/settings`). We fetch rates once a day
 from free sources without a key. The amount in the app's original currency
-stays in the response next to the converted one. Since 23.11.2026.
+stays in the response next to the converted one.
 
 - Source 1: ExchangeRate-API "Open Access"
   (`https://open.er-api.com/v6/latest/EUR`), 166 ISO 4217 currencies, new

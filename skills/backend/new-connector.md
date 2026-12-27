@@ -74,7 +74,7 @@ calls the connector and stores the result.
 6. `mapping.py`: pure functions without I/O. Put only the needed fields into `raw`,
    without phone numbers, addresses and tokens.
 7. Add the instance to `_PRODUCTION` in `registry.py`.
-8. Check by hand in the local stack (there are no automated tests in the dev phase):
+8. Check by hand in the local stack:
    add a connection in the panel (http://localhost:18410),
    run "Sync now", look at the accounts in the panel or with
    `dc exec postgres psql -U postgres -d open_revoke -c "select email, status from account order by email"`, and at errors

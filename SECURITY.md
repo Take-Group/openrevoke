@@ -110,4 +110,5 @@ Out of scope:
   SLSA Build Level 3 provenance as GitHub artifact attestations, made by the isolated reusable
   workflow `release-publish.yml`; the release files get the same.
 - Every workflow action is pinned to a commit SHA. CodeQL, zizmor, dependency review and OpenSSF
-  Scorecard check the code and the workflows; Dependabot proposes dependency updates weekly.
+  Scorecard check the code and the workflows; a daily Trivy scan of the repository finds dependencies
+  with known vulnerabilities.

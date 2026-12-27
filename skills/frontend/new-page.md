@@ -1,54 +1,30 @@
 # Skill: New Page
 
-## What it does
-Adds a new route/page using Next.js 16 App Router.
+A page is a thin file in `src/app/<route>/page.tsx`: `metadata`, URL parameters, one view. The view
+is a client component in `src/components/<area>/<name>-view.tsx` and reads data through hooks.
 
-## Files involved
-- `src/app/<route>/page.tsx` — page component (create)
-- `src/app/<route>/loading.tsx` — loading state (optional, recommended)
-- `src/app/<route>/error.tsx` — error boundary (optional, recommended)
-- `src/app/<route>/layout.tsx` — layout wrapper (optional, if page needs its own layout)
+## Steps
 
-## Flow
-1. **Create route directory** at `src/app/<route>/`
-2. **Create page.tsx** — default export, server component by default
-3. **Add loading.tsx** — shown while page or data loads (Suspense boundary)
-4. **Add error.tsx** — catches errors in the page tree (`"use client"` required)
+1. Create `src/app/<route>/page.tsx` as a server component. In Next.js 16 `params` and
+   `searchParams` are promises:
 
-## Example
-```tsx
-// src/app/dashboard/page.tsx
-export const metadata = {
-  title: "Dashboard",
-};
+   ```tsx
+   // src/app/people/[id]/page.tsx, shortened
+   export const metadata: Metadata = { title: "Person" };
 
-export default function DashboardPage() {
-  return (
-    <main className="container mx-auto p-6">
-      <h1 className="text-2xl font-bold">Dashboard</h1>
-    </main>
-  );
-}
+   interface Props {
+     params: Promise<{ id: string }>;
+   }
 
-// src/app/dashboard/loading.tsx
-export default function Loading() {
-  return <div className="container mx-auto p-6">Loading...</div>;
-}
+   export default async function PersonPage({ params }: Props) {
+     const { id } = await params;
+     return <PersonDetailView id={id} />;
+   }
+   ```
 
-// src/app/dashboard/error.tsx
-"use client";
-
-export default function Error({ error, reset }: { error: Error; reset: () => void }) {
-  return (
-    <div className="container mx-auto p-6">
-      <h2>Something went wrong</h2>
-      <button onClick={reset}>Try again</button>
-    </div>
-  );
-}
-```
-
-## How to extend
-- Nested routes: create subdirectories (e.g., `src/app/dashboard/settings/page.tsx`)
-- Dynamic routes: use `[param]` folder naming (e.g., `src/app/users/[id]/page.tsx`)
-- If the page needs client-side interactivity — extract interactive parts into client components in `src/components/`, keep the page as a server component
+2. Write the view from kit components ([ui-kit.md](ui-kit.md)). `common/query-state.tsx` draws
+   loading and errors, so the panel has no `loading.tsx` or `error.tsx` files.
+3. Add the navigation entry and the row in the "Pages" table:
+   [pages.md](pages.md), "How to add a page".
+4. A page that opens without a session also goes to `src/components/auth/routes.ts`
+   ([auth.md](auth.md)).

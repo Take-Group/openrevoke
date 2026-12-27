@@ -111,7 +111,7 @@ deployment is listed in [TELEMETRY.md](../../TELEMETRY.md).
 | Threat | Control | Residual risk |
 |---|---|---|
 | T: a modified image or install script | Built only by GitHub Actions from a tag; images signed with cosign (keyless); SBOM and SLSA Build Level 3 provenance; `SHA256SUMS` signed; immutable GitHub releases; verification commands in every release's notes | Verification is up to the person who installs |
-| T: a compromised dependency or action | Lockfiles; Dependabot; actions pinned to commit SHAs; Trivy blocks a release with a fixable CRITICAL vulnerability; CodeQL, zizmor, dependency review, OpenSSF Scorecard | A malicious release of a dependency that no scanner knows yet |
+| T: a compromised dependency or action | Lockfiles; a daily Trivy scan of the repository; actions pinned to commit SHAs; Trivy blocks a release with a fixable CRITICAL vulnerability; CodeQL, zizmor, dependency review, OpenSSF Scorecard | A malicious release of a dependency that no scanner knows yet |
 | T: tampered release tag | Tag ruleset: release tags cannot be moved or deleted; `main` cannot be force-pushed | Maintainers push to `main` without a second reviewer |
 
 ## What the operator must do

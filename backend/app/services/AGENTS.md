@@ -22,12 +22,12 @@ Logic used by `app/api/` and `app/temporal/` activities. Raise `errors` subclass
 - `people_managers.py`: `set_manager` (panel), `creates_cycle`, `manager_map`, `reports_of`, `without_manager_clause`, `needs_manager_clause` (dashboard alert).
 - `people_import.py`: CSV import (`parse_csv`, `import_people` with `dry_run`).
 - `people_import_managers.py`: `resolve_managers` (CSV `manager_email`).
-- `people_import_plan.py`: `RowPlan`, `Directory` of the CSV import (shared by the two above).
+- `people_import_plan.py`: `RowPlan`, `Directory` (shared by the two above).
 - `people_sources.py`: `get_or_create_source`, `upsert_link`, `source_names`.
 - `people_sync.py`: `apply_people` stores `RemotePerson`s (managers in a second pass), from `sync.run`.
 - `person_kind.py`: `classify`: person or service account.
 - `connections.py`: connector `catalog`, `upsert_connection` (encrypts secrets), `check_connection`, `set_status`, `split_form`.
-- `connector_runtime.py`: `resolve_connector`, `parse_config`, `open_context` ; every connector call.
+- `connector_runtime.py`: `resolve_connector`, `parse_config`, `open_context` (each connector call).
 - `secret_box.py`: MultiFernet, `OPEN_REVOKE_SECRET_KEY` (+ `_PREVIOUS`): `encrypt_*`, `decrypt_*`, `rotate_token`.
 - `secret_rotation.py`: `rotate_stored_secrets` over `ENCRYPTED_COLUMNS` (add new encrypted columns).
 - `connection_lock.py`: `connection_lock` (Redis, one sync or action per connection), `is_locked`, `ConnectionBusyError`.
@@ -49,13 +49,13 @@ Logic used by `app/api/` and `app/temporal/` activities. Raise `errors` subclass
 - `actions.py`: `create_action`, `advance`, `cancel`, `complete`, `can_transition`, `get_action`.
 - `action_approval.py`: `approve`, `approve_batch`, `start_workflow`, `ensure_can_run`, `reveal_secret`.
 - `action_retry.py`: `retry` (reads first), `do_by_hand` (becomes a `manual_task`).
-- `action_dispatch.py`: `ActionDispatcher` protocol (impl `app/temporal/action_dispatcher.py`).
+- `action_dispatch.py`: `ActionDispatcher` protocol.
 - `action_execution.py`: workflow steps `start`, `precheck`, `write`, `verify`, `fail` under `connection_lock`.
 - `action_flow.py`: `run_action_steps`: step order.
 - `action_accounts.py`: `apply_created`, `apply_deleted`, `add_manual_account`.
 - `action_queries.py`: `list_actions`, `get_action_out`, `get_actions_out` (with `recipe_fixes`), `screenshot`.
 - `recipe_fixes.py`: `active_fixes`, `list_fixes`, `approve`, `reject` (reverts too).
-- `recipe_repair.py`: `RecipeRepairService` (AI repair of a step).
+- `recipe_repair.py`: `RecipeRepairService` (AI repair).
 - `organization.py`: `get`, `update` (auto-approval needs a domain).
 - `onboarding.py`: `plan` (no writes; profile preview), `onboardable_person`, `onboard_person` (`create_account` actions with roles).
 - `offboarding.py`: `offboard_person` marks `left`, creates delete actions.

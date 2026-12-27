@@ -1,6 +1,6 @@
 ---
 name: explore
-description: Delegate read-only code exploration of the Open Revoke product (open-revoke/backend, open-revoke/frontend) to the open-revoke-explore subagent before the first edit in an unfamiliar area. Use when a change spans backend and frontend or needs three or more unread files. Skip for files already read in this session and for web research. Inside website/ its own explore skill wins.
+description: Delegate read-only code exploration of the Open Revoke product (backend, frontend) to a subagent before the first edit in an unfamiliar area. Use when a change spans backend and frontend or needs three or more unread files. Skip for files already read in this session and for web research.
 ---
 
 # Code exploration
@@ -11,22 +11,24 @@ subagent and read them.
 
 ## Main agent
 
-1. Give one `subagent_type="open-revoke-explore"` subagent (profile in the repo root
-   `.claude/agents/`, Haiku, 20 turns) the task, the questions, the checkout root and the
-   constraints. No session history, no whole files. Pass no `model`: it overrides the profile.
+1. Give one subagent the task, the questions, the checkout root and the constraints. No session
+   history, no whole files.
+   - If the profile `open-revoke-explore` exists (it lives in the workspace that holds this repo),
+     use it and pass no `model`: it overrides the profile.
+   - If it does not, use a read-only subagent and tell it to follow **Subagent** below.
 2. One scope per run that fits about twenty tool calls (backend + frontend is two runs).
 3. Do not read the same files meanwhile. Do independent work.
 4. If a run hit its limit with nothing returned, read the scope yourself.
 5. Send follow-ups to the same subagent (SendMessage).
-6. Read the returned code before implementing, then the feature skill in `open-revoke/skills/`
-   that `open-revoke/AGENTS.md` lists for the area.
+6. Read the returned code before implementing, then the feature skill in `skills/`
+   that `AGENTS.md` lists for the area.
 
 ## Subagent
 
-Read-only: no delegation, web research, edits or running services. Read `open-revoke/AGENTS.md`,
+Read-only: no delegation, web research, edits or running services. Read `AGENTS.md`,
 then walk the `AGENTS.md` maps folder by folder down to the files; never list folders to learn
 what they hold. Trace callers and contract consumers, not just names: an endpoint schema reaches
-`open-revoke/docs/openapi.json`, `frontend/src/lib/api/types.ts` and the hooks in
+`docs/openapi.json`, `frontend/src/lib/api/types.ts` and the hooks in
 `frontend/src/hooks/`; a model reaches `backend/app/db/seed.py`; a connector reaches
 `backend/app/connectors/registry.py` and the sync workflow.
 

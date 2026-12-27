@@ -38,7 +38,7 @@ action's `email`, `external_id`, `role`.
 
 1. Sign in to the app in the shared browser (Browser page or noVNC).
 2. Find roles and accessible names: Chrome DevTools > Accessibility, or
-   `take_snapshot` of the `open-revoke-browser` MCP server.
+   `take_snapshot` of `chrome-devtools-mcp --browserUrl http://127.0.0.1:18415` (dev stack).
 3. Write `recipe.json` next to the connector. Give every step a stable
    `id` (local fixes pin to it; never reuse an id for another step). Put
    language-independent candidates first (`test_id`, `css` on a stable

@@ -5,7 +5,7 @@ in a comment. Lint locally
 with `actionlint` and `uvx zizmor --offline .github/workflows`. Details: skill
 `skills/backend/releases.md`, section "Supply chain".
 
-- `ci.yml`: push to main, pull requests, called by `release.yml`: ruff, `alembic check`, panel lint, typecheck and build, Helm lint and kubeconform, ShellCheck.
+- `ci.yml`: push to main, pull requests, called by `release.yml`: ruff, `alembic check`, pytest, panel lint, typecheck and build, Helm lint and kubeconform, ShellCheck.
 - `release.yml`: tag `v*`: prepare, tests (`release-test.yml`), publish (`release-publish.yml`), chart to GHCR, immutable GitHub Release.
 - `release-publish.yml`: called by `release.yml` after the tests: multi-arch images by digest, built from the layers of `release-test.yml`, tags and cosign signatures, final release files with SHA256SUMS, GitHub artifact attestations (SLSA L3 provenance) of images and files. Reusable, so the attestations carry its identity.
 - `release-test.yml`: called by `release.yml` before anything is pushed: images for both platforms, release bundle, then in parallel jobs Trivy gate and SARIF, fresh install, update and rollback, Helm chart on kind.
