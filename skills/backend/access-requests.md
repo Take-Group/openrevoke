@@ -99,7 +99,8 @@ chat, others in a DM) for requests closed in the last day.
 
 ## Check by hand
 
-No tests. Set `person.manager_id` in SQL (or on `/people/[id]`), sign in as
+Only the "no automatic approval of a self-chosen role" rule has a test
+(`backend/tests/integration/test_security_rules.py`). Set `person.manager_id` in SQL (or on `/people/[id]`), sign in as
 `member@example.com`, ask on `/me/request`; as `manager@example.com` decide on `/me/approvals`;
 as admin see `/requests`, `/requests/[id]` and Export CSV. Slack paths: call
 `approvals.notify_pending`, `approvals.handle_click`, `notifier.notify_finished` with

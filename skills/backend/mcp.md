@@ -94,7 +94,7 @@ its description says to ask the user first.
 ## Checking
 
 ```bash
-# tools without a token (the admin's list), then a call: 401
+# without a token: every task tool
 curl -s http://localhost:18410/mcp -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 # tools of the seeded admin token (dev stack)

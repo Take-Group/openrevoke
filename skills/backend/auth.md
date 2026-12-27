@@ -18,8 +18,7 @@ Authenticator and any other TOTP app).
   (`app/services/auth/setup_link.py`); without the token `POST /api/auth/setup`
   and `/setup/check` answer 403. The local stack's seeder creates the admin,
   so there is no setup there. Description: `skills/backend/releases.md`.
-- The panel sends no e-mails: there is no SMTP and no
-  Mailpit. The admin passes on every link (invite, password reset) personally.
+- The panel sends no e-mails: there is no SMTP. The admin passes on every link (invite, password reset) personally.
 - Later sign-up is by invite or self sign-up:
   - Invite: the admin creates a link (`POST /api/invites`, 7 days), the link comes back
     in the response and the panel shows it for copying.
@@ -160,7 +159,8 @@ from the seeder (`backend/app/db/seed.py`): `admin@example.com` /
 
 ## How to check by hand
 
-There are no automated tests in the dev phase. Sign in to the panel
+Tests: `backend/tests/test_auth_basics.py`, `integration/test_sign_in.py`,
+`integration/test_security_rules.py` (policy: `CONTRIBUTING.md`). By hand: sign in to the panel
 (http://localhost:18410) with the seeder account; the panel shows the invite
 and password reset link to the admin for copying.
 An API call with `curl` needs the `open_revoke_session` cookie and, for POST,
@@ -171,5 +171,4 @@ PATCH and DELETE, the `X-Open-Revoke-Client` header.
 - The panel sends no e-mail: a new link for a person (invite, reset) is shown once to the
   admin, who passes it on.
 - New admin-only endpoint: the `AdminDep` parameter.
-- 2FA backup codes, SSO (Google, OIDC) and a per-IP attempt limit do not
-  exist yet.
+- 2FA backup codes and SSO (Google, OIDC) do not exist yet.

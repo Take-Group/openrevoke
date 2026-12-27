@@ -2,37 +2,23 @@
 
 ## What it does
 
-Configures every backend container to use the `Europe/Warsaw` IANA timezone,
-including automatic daylight-saving time changes.
+No zone is baked into the images. Every container gets `TZ` from `.env`, default UTC;
+the installer writes the host's zone there. The organization has its own zone, chosen in
+the first-run setup, which the panel uses for dates (`skills/frontend/timezone.md`).
 
 ## Files involved
 
-- `compose.yaml` (self-hosting) and `compose.dev.yaml`
-  entry (local dev stack) — pass `TZ` to every service and configure
-  PostgreSQL session and log timezones
-- `Dockerfile` — `app` (installs `tzdata` for API, worker and table
-  creation), `backend-dev` (the same for the local dev stack), `postgres`
-  and `redis` (both add `tzdata`)
-- `backend/app/config.py` — exposes the application timezone as
-  `settings.timezone`
-- `backend/.env.example` — documents the default `TZ`
+- `compose.yaml` (self-hosting) and `compose.dev.yaml` (local dev stack): `TZ: ${TZ:-UTC}` for
+  every service, `timezone` and `log_timezone` of PostgreSQL
+- `Dockerfile`: `app` and `backend-dev` install `tzdata`, so DST rules are available
+- `backend/app/config.py`: `settings.timezone` (from `TZ`), the zone of the seeded organization
+- `backend/app/services/timezones.py`: IANA zones an organization can pick
 
-## Flow
-
-1. Docker Compose passes `TZ=Europe/Warsaw` to every process.
-2. Images owned by the project install `tzdata`, so DST rules are available.
-3. PostgreSQL starts with `timezone` and `log_timezone` set to
-   `Europe/Warsaw`.
-4. Application code reads the same value through `settings.timezone`.
-
-Temporal and database timestamps still represent unambiguous instants.
-Business rules and presentation convert those instants to `Europe/Warsaw`.
+Temporal and database timestamps are unambiguous instants. Business rules and
+presentation convert them to the zone they need.
 
 ## How to extend
 
-- Add `TZ: Europe/Warsaw` to every new service in `compose.yaml` and in
-  `compose.dev.yaml`.
-- Install `tzdata` in every new minimal or Alpine-based target added to the
-  root `Dockerfile`.
-- Use timezone-aware datetimes. Do not persist ambiguous naive local
-  datetimes.
+- Pass `TZ: ${TZ:-UTC}` to every new service in both compose files.
+- Install `tzdata` in every new minimal or Alpine-based target of the `Dockerfile`.
+- Use timezone-aware datetimes. Do not persist naive local datetimes.

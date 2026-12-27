@@ -18,10 +18,11 @@ Adds a new REST API endpoint to the FastAPI application.
    - Import schemas and service
    - Import deps from `app/api/deps.py`
    - Define endpoint function, call service, return response
-4. **Register router** in `app/api/router.py`:
+4. **Register router** in `app/api/router.py`: `domain_router` for admins, `self_router` for every
+   signed-in user (`skills/backend/auth.md`):
    ```python
    from app.api.<module> import router as <module>_router
-   router.include_router(<module>_router, prefix="/<module>", tags=["<module>"])
+   domain_router.include_router(<module>_router, tags=["<module>"])
    ```
 
 ## Example
@@ -46,7 +47,7 @@ from app.api.deps import SessionDep
 from app.schemas.users import UserResponse
 from app.services.users import get_user
 
-router = APIRouter()
+router = APIRouter(prefix="/users")
 
 @router.get("/{user_id}", response_model=UserResponse)
 async def read_user(user_id: int, session: SessionDep):

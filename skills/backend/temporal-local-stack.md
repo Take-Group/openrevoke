@@ -10,8 +10,6 @@ and the namespace, and the actual server runs on the supported `temporalio/serve
 
 - `compose.yaml` (self-hosting) and `compose.dev.yaml`
   (local dev stack): server, dependencies and start order.
-- `Dockerfile` (target `postgres`): a minimal PostgreSQL image that runs
-  directly as non-root, without the unused `gosu` binary.
 - `backend/temporal/scripts/setup-postgres.sh`: creates and updates
   the `temporal` and `temporal_visibility` schemas.
 - `backend/temporal/scripts/create-namespace.sh`: idempotent creation of the

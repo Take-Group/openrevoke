@@ -32,7 +32,7 @@ remove the worktree after the merge.
    | code in `backend/app`, `frontend/src`, `deploy/`, `docker/`, `scripts/`, `.github/workflows` | yes |
    | security code (auth, sessions, secrets, connectors, actions, tokens), any size | yes |
    | only docs, `AGENTS.md`, skills, comments, translations, typo, version bump | no |
-   | diff over 200 KB (over $10) | ask Bartek first, or split the pull request |
+   | diff over 200 KB (over $10) | ask the maintainer first, or split the pull request |
 
    To review: `gh pr comment <n> --body "@macroscope-app review this PR"` (exactly this; a bare
    "@macroscope-app review" is read as a question and starts no review). The review is the check

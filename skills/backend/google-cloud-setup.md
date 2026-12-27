@@ -52,7 +52,8 @@ scan found the apps.
   shows a connection error for a moment, then a short note.
 - **Labels.** Selectors are role + English label from the aria snapshot. When
   Google changes a page, the run fails with the step name; check the page
-  with the MCP server `open-revoke-browser` (`app/.mcp.json`) or
+  over the dev stack's CDP port
+  (`chrome-devtools-mcp --browserUrl http://127.0.0.1:18415`) or with
   `page.locator("body").aria_snapshot()` and fix `console.py`.
 - **Google session.** Restarting the `browser` container signed the account
   out ("Signed out" in the account chooser) on 23.11.2026, although the

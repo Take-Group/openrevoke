@@ -146,10 +146,10 @@ OPEN_REVOKE_RELEASES_URL=file://$PWD/dist/releases \
 ## Supply chain
 
 - **Actions are pinned to a commit SHA** with the version in a comment
-  (`uses: actions/checkout@<sha> # v7.0.1`). Dependabot (`github-actions`) updates both. A new
-  action: resolve the SHA of a release tag, never a branch.
-- **Base images are pinned by digest** in the `Dockerfile` (`tag@sha256:...`); Dependabot (`docker`)
-  moves tag and digest together. The app upgrades Debian packages with each release.
+  (`uses: actions/checkout@<sha> # v7.0.1`). Nothing updates them on its own:
+  change the SHA and the comment together. A new action: resolve the SHA of a release tag, never a branch.
+- **Base images are pinned by digest** in the `Dockerfile` (`tag@sha256:...`); move
+  the tag and the digest together. The app upgrades Debian packages with each release.
 - **One build per image and platform**: `release-test.yml` builds both images for amd64 and arm64
   at the same time and keeps the layers as artifacts of the run (`cache-<image>-<arch>`, a local
   BuildKit cache). `release-publish.yml` builds from that cache, so it only adds labels, SBOM and

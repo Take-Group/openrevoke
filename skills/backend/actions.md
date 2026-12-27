@@ -122,8 +122,8 @@ the value once (`SELECT … FOR UPDATE`), clears the column and saves
 
 ## How to check by hand
 
-There are no automated tests in the dev phase. You check the path in the local
-stack (`compose.dev.yaml`), which sets
+The write path has no automated tests yet; a change to its safety checks adds one
+(`CONTRIBUTING.md`, Tests). Check the path in the local stack (`compose.dev.yaml`), which sets
 `OPEN_REVOKE_ENABLE_FAKE_CONNECTOR=true` and `ACTION_VERIFY_DELAY_SECONDS=1`:
 
 1. In the panel (http://localhost:18410) add a

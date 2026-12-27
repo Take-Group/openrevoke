@@ -32,7 +32,7 @@ without Temporal.
    `app/services/sync_dispatch.py` and `DispatcherDep` in `app/api/deps.py`),
    so API tests can override it without a Temporal server. Commit the
    database rows the workflow reads before starting it.
-5. **Trigger from API (raw client)** — use `temporal_client` from `app/temporal/client.py` to start the workflow
+5. **Trigger from API (raw client)** — `await get_temporal_client()` from `app/temporal/client.py`
 
 ## Example
 ```python

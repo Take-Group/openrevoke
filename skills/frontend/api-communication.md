@@ -58,10 +58,8 @@ The first element of a key is the resource name: `dashboard`, `people`, `person`
 
 ## Endpoints with HTTP 501
 
-An endpoint from a later stage responds with 501. `QueryState` then shows
-"… is not available yet", and the write toast says the same. The screen is ready
-and will work when the backend adds the endpoint. Chrome still logs
-"Failed to load resource: 501" in the console; page code cannot silence this.
+No endpoint returns 501 today. The panel still handles it, for a screen built
+before its endpoint: `QueryState` and the write toast say "… is not available yet".
 
 ## Running locally
 
