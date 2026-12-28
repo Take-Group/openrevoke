@@ -24,7 +24,7 @@ and Redis from the official images.
     `docker/browser/packages.txt` and extracts the static files from Debian's noVNC package.
     `BROWSER_PACKAGES_HASH` keys the layer cache in releases (`skills/backend/releases.md`).
 
-  PostgreSQL (`postgres:18.7`, has `tzdata`) and Redis (`redis:8.12.1-alpine`)
+  PostgreSQL (`postgres:18.7`, has `tzdata`) and Redis (`redis:8.12.2-trixie`)
   are official images. The time zone is not set
   in the images: `TZ` from `.env` (default UTC), the panel without `NEXT_PUBLIC_TIME_ZONE`.
   The `app` target declares `ARG OPEN_REVOKE_VERSION` before apt so each release picks up

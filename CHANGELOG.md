@@ -13,6 +13,11 @@ Every change people notice adds one line under `[Unreleased]` in the same commit
 
 ## [Unreleased]
 
+### Security
+
+- Compose and Helm now use Temporal 1.32.4 and the Debian image of Redis 8.12.2, which has no known
+  HIGH or CRITICAL vulnerability with a fix; the Alpine image has.
+
 ## [0.3.3] - 2026-12-23
 
 ### Added
