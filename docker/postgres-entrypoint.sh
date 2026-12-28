@@ -18,6 +18,13 @@ if [ "$1" = postgres ] && [ ! -s "$PGDATA/PG_VERSION" ]; then
     fi
     user=${POSTGRES_USER:-postgres}
     database=${POSTGRES_DB:-$user}
+    # The name goes into SQL below; without this check the volume would stay without the database.
+    case $database in
+        *'"'*)
+            echo "POSTGRES_DB must not contain a double quote." >&2
+            exit 1
+            ;;
+    esac
 
     # Connections inside the container need no password, all others do (as in the official image).
     printf '%s\n' "$POSTGRES_PASSWORD" \
