@@ -1,4 +1,4 @@
-{{- /* The `redis` service of compose.yaml: official image, no persistence, password from the Secret. */ -}}
+{{- /* The `redis` service of compose.yaml: Valkey, no persistence, password from the Secret. */ -}}
 {{- $name := include "open-revoke.redisHost" . }}
 {{- $selector := dict "root" . "component" "redis" }}
 apiVersion: v1

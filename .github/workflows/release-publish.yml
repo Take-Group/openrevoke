@@ -1,6 +1,6 @@
 # Publication of a release, called by release.yml after ci.yml and release-test.yml passed: multi-arch
 # images pushed by digest, tagged and signed with cosign, the final release files with SHA256SUMS,
-# and GitHub artifact attestations (SLSA build provenance) of both images and every release file.
+# and GitHub artifact attestations (SLSA build provenance) of the four images and every release file.
 #
 # Why a separate reusable workflow: the attestations are signed with the identity of this file
 # (release-publish.yml), not of the caller. A verifier pins it with
@@ -25,14 +25,6 @@ on:
         description: Image tags, space-separated, e.g. "0.1.0 0.1 latest"
         type: string
         required: true
-      browser-packages-key-amd64:
-        description: Browser packages key of the tested amd64 image (release-test.yml)
-        type: string
-        required: true
-      browser-packages-key-arm64:
-        description: Browser packages key of the arm64 image in the cache (release-test.yml)
-        type: string
-        required: true
       app-layers-amd64:
         description: SHA-256 of the tested amd64 app image's layer list (release-test.yml)
         type: string
@@ -49,6 +41,22 @@ on:
         description: SHA-256 of the arm64 browser image's layer list (release-test.yml)
         type: string
         required: true
+      postgres-layers-amd64:
+        description: SHA-256 of the tested amd64 PostgreSQL image's layer list (release-test.yml)
+        type: string
+        required: true
+      postgres-layers-arm64:
+        description: SHA-256 of the arm64 PostgreSQL image's layer list (release-test.yml)
+        type: string
+        required: true
+      caddy-layers-amd64:
+        description: SHA-256 of the tested amd64 Caddy image's layer list (release-test.yml)
+        type: string
+        required: true
+      caddy-layers-arm64:
+        description: SHA-256 of the arm64 Caddy image's layer list (release-test.yml)
+        type: string
+        required: true
     secrets:
       DOCKERHUB_TOKEN:
         description: Docker Hub access token (Read & Write) of the account in vars.DOCKERHUB_USERNAME
@@ -60,6 +68,12 @@ on:
       browser-digest:
         description: Digest of the multi-arch browser image
         value: ${{ jobs.tag-and-sign.outputs.browser-digest }}
+      postgres-digest:
+        description: Digest of the multi-arch PostgreSQL image
+        value: ${{ jobs.tag-and-sign.outputs.postgres-digest }}
+      caddy-digest:
+        description: Digest of the multi-arch Caddy image
+        value: ${{ jobs.tag-and-sign.outputs.caddy-digest }}
 
 permissions:
   contents: read
@@ -71,7 +85,7 @@ defaults:
 env:
   IMAGE: ghcr.io/take-group/openrevoke
   BROWSER_IMAGE: ghcr.io/take-group/openrevoke-browser
-  # Docker Hub mirror of both images (same digests), pushed after ghcr.io.
+  # Docker Hub mirror of the images (same digests), pushed after ghcr.io.
   HUB_IMAGE: docker.io/takegroup/openrevoke
   HUB_BROWSER_IMAGE: docker.io/takegroup/openrevoke-browser
 
@@ -81,7 +95,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        image: [app, browser]
+        image: [app, browser, postgres, caddy]
         arch: [amd64, arm64]
         include:
           - arch: amd64
@@ -121,31 +135,33 @@ jobs:
           name: cache-${{ matrix.image }}-${{ matrix.arch }}
           path: ${{ runner.temp }}/cache
 
-      # The build argument is the one release-test.yml built with, so every layer comes from its
-      # cache: for the browser the key of the Debian packages, for the app the version.
       - name: Image parameters
         id: image
-        env:
-          PACKAGES_KEY: ${{ inputs[format('browser-packages-key-{0}', matrix.arch)] }}
         run: |
           case $TARGET in
             app)
               name=$IMAGE
-              build_arg="OPEN_REVOKE_VERSION=$VERSION"
               title="Open Revoke"
               description="Self-hosted panel for SaaS accounts, costs and offboarding"
               ;;
             browser)
-              [[ "$PACKAGES_KEY" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::invalid browser packages key: '$PACKAGES_KEY'"; exit 1; }
               name=$BROWSER_IMAGE
-              build_arg="BROWSER_PACKAGES_HASH=$PACKAGES_KEY"
               title="Open Revoke browser"
               description="Chromium with noVNC for Open Revoke browser connectors"
+              ;;
+            postgres)
+              name=$IMAGE
+              title="Open Revoke PostgreSQL"
+              description="PostgreSQL 18 for Open Revoke, opens volumes of the official image"
+              ;;
+            caddy)
+              name=$IMAGE
+              title="Open Revoke Caddy"
+              description="Caddy for the HTTPS profile of Open Revoke"
               ;;
           esac
           {
             echo "name=$name"
-            echo "build-arg=$build_arg"
             echo "labels<<EOF"
             echo "org.opencontainers.image.title=$title"
             echo "org.opencontainers.image.description=$description"
@@ -164,7 +180,8 @@ jobs:
           context: .
           target: ${{ matrix.image }}
           platforms: linux/${{ matrix.arch }}
-          build-args: ${{ steps.image.outputs.build-arg }}
+          # The argument release-test.yml built with, so every layer comes from its cache.
+          build-args: OPEN_REVOKE_VERSION=${{ inputs.version }}
           labels: ${{ steps.image.outputs.labels }}
           outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
           sbom: true
@@ -213,6 +230,8 @@ jobs:
     outputs:
       app-digest: ${{ steps.tags.outputs.app-digest }}
       browser-digest: ${{ steps.tags.outputs.browser-digest }}
+      postgres-digest: ${{ steps.tags.outputs.postgres-digest }}
+      caddy-digest: ${{ steps.tags.outputs.caddy-digest }}
     env:
       VERSION: ${{ inputs.version }}
       TAGS: ${{ inputs.tags }}
@@ -243,8 +262,9 @@ jobs:
             name=$1
             dir=$2
             output=$3
+            tags=${4:-$TAGS}
             args=()
-            for tag in $TAGS; do args+=(--tag "$name:$tag"); done
+            for tag in $tags; do args+=(--tag "$name:$tag"); done
             sources=()
             for digest in "$dir"/*; do sources+=("$name@sha256:$(basename "$digest")"); done
             [ "${#sources[@]}" = 2 ] || { echo "::error::expected 2 platform digests of $name, got ${#sources[@]}"; exit 1; }
@@ -254,15 +274,18 @@ jobs:
               --annotation "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
               --annotation "index:org.opencontainers.image.licenses=MIT" \
               "${sources[@]}"
-            digest=$(docker buildx imagetools inspect "$name:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+            digest=$(docker buildx imagetools inspect "$name:${tags%% *}" --format '{{json .Manifest}}' | jq -r .digest)
             docker buildx imagetools inspect "$name@$digest"
             cosign sign --yes "$name@$digest"
-            echo "- \`$name@$digest\` ($TAGS)" >> "$GITHUB_STEP_SUMMARY"
+            echo "- \`$name@$digest\` ($tags)" >> "$GITHUB_STEP_SUMMARY"
             echo "$output=$digest" >> "$GITHUB_OUTPUT"
           }
           echo "### Images" >> "$GITHUB_STEP_SUMMARY"
           publish "$IMAGE" "$RUNNER_TEMP/digests/app" app-digest
           publish "$BROWSER_IMAGE" "$RUNNER_TEMP/digests/browser" browser-digest
+          # Tags of the app's repository, only with the full version: compose.yaml and the chart name it.
+          publish "$IMAGE" "$RUNNER_TEMP/digests/postgres" postgres-digest "$VERSION-postgres"
+          publish "$IMAGE" "$RUNNER_TEMP/digests/caddy" caddy-digest "$VERSION-caddy"
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -275,18 +298,23 @@ jobs:
         env:
           APP_DIGEST: ${{ steps.tags.outputs.app-digest }}
           BROWSER_DIGEST: ${{ steps.tags.outputs.browser-digest }}
+          POSTGRES_DIGEST: ${{ steps.tags.outputs.postgres-digest }}
+          CADDY_DIGEST: ${{ steps.tags.outputs.caddy-digest }}
         run: |
           mirror() {
             source=$1
             target=$2
+            tags=${3:-$TAGS}
             args=()
-            for tag in $TAGS; do args+=(--tag "$target:$tag"); done
+            for tag in $tags; do args+=(--tag "$target:$tag"); done
             docker buildx imagetools create "${args[@]}" "$source"
             cosign sign --yes "$target@${source#*@}"
-            echo "- \`$target@${source#*@}\` ($TAGS)" >> "$GITHUB_STEP_SUMMARY"
+            echo "- \`$target@${source#*@}\` ($tags)" >> "$GITHUB_STEP_SUMMARY"
           }
           mirror "$IMAGE@$APP_DIGEST" "$HUB_IMAGE"
           mirror "$BROWSER_IMAGE@$BROWSER_DIGEST" "$HUB_BROWSER_IMAGE"
+          mirror "$IMAGE@$POSTGRES_DIGEST" "$HUB_IMAGE" "$VERSION-postgres"
+          mirror "$IMAGE@$CADDY_DIGEST" "$HUB_IMAGE" "$VERSION-caddy"
 
       # SLSA build provenance of the multi-arch index, stored by GitHub and pushed next to the
       # image in ghcr.io. `with` cannot read job `env`, hence the literal image names.
@@ -302,6 +330,20 @@ jobs:
         with:
           subject-name: ghcr.io/take-group/openrevoke-browser
           subject-digest: ${{ steps.tags.outputs.browser-digest }}
+          push-to-registry: true
+
+      - name: Attest the PostgreSQL image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/take-group/openrevoke
+          subject-digest: ${{ steps.tags.outputs.postgres-digest }}
+          push-to-registry: true
+
+      - name: Attest the Caddy image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/take-group/openrevoke
+          subject-digest: ${{ steps.tags.outputs.caddy-digest }}
           push-to-registry: true
 
   # The release files in their final form (bundle, install.sh, VERSION, the chart's .tgz), built

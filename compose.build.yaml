@@ -19,3 +19,14 @@ services:
     build:
       context: .
       target: browser
+
+  # The first build compiles PostgreSQL: a few minutes.
+  postgres:
+    build:
+      context: .
+      target: postgres
+
+  caddy:
+    build:
+      context: .
+      target: caddy

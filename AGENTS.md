@@ -46,15 +46,15 @@ Which connectors were checked on a real account: `docs/connectors/README.md`, "L
 - `NOTICE`: copyright, the `ee/` exception to MIT, the "Open Revoke" trademark, catalog app names and logos as their owners' trademarks, vendored code.
 - `README.md`: public overview and get started; details in `docs/`.
 - `TELEMETRY.md`: what telemetry sends, how to turn it off.
-- `Dockerfile`: targets `app` (API, worker and panel under supervisor), `backend-dev` (dev stack), `browser`.
+- `Dockerfile`: targets `app` (API, worker and panel under supervisor), `backend-dev` (dev stack), `browser`, `postgres`, `caddy`.
 - `compose.yaml`: self-hosting on release images, one port, Caddy profile `https`.
-- `compose.build.yaml`: overlay that builds `app` and `browser` from source.
+- `compose.build.yaml`: overlay that builds `app`, `browser`, `postgres` and `caddy` from source.
 - `compose.dev.yaml`: development stack, hot reload, fictional data, ports 18410-18415 on 127.0.0.1.
 - `backend/`: own AGENTS.md. Python 3.14, FastAPI, SQLAlchemy 2 with Alembic, Temporal, Redis.
 - `frontend/`: own AGENTS.md. Next.js 16 panel, React 19, Tailwind 4, Bun.
 - `deploy/`, no map: bundle `install.sh`, host command `open-revoke`, `lib/*.sh` (POSIX sh); `helm/openrevoke/` chart (own AGENTS.md), `helm/artifacthub-repo.yml`.
-- `scripts/`, no map: `release.sh` (changelog, tag), `build-release.sh` (images and bundle), `newest-version.sh` (SemVer order, also in `release.yml`), `browser-packages-key.sh` (cache key of the browser image's Debian packages, release workflows). Skill `skills/backend/releases.md`.
-- `docker/`, no map: `entrypoint.sh` (`python -m app.db migrate`, then supervisor), `supervisord.conf`, `caddy/Caddyfile`, `browser/` (own AGENTS.md).
+- `scripts/`, no map: `release.sh` (changelog, tag), `build-release.sh` (images and bundle), `newest-version.sh` (SemVer order, also in `release.yml`), `test-postgres-image.sh` (volumes of the official PostgreSQL image in ours and back). Skill `skills/backend/releases.md`.
+- `docker/`, no map: `entrypoint.sh` (`python -m app.db migrate`, then supervisor), `postgres-entrypoint.sh`, `supervisord.conf`, `caddy/` (`Caddyfile`, the Go module of the `caddy` image), `browser/` (own AGENTS.md).
 - `docs/`: own AGENTS.md. Click recipes, self-hosting, `openapi.json`, `connectors/`.
 - `ee/`, no map: `LICENSE` only.
 - `skills/`: features that span several files (list below).

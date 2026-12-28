@@ -92,8 +92,8 @@ Out of scope:
 - **Bind the panel to `127.0.0.1`** and put an HTTPS proxy in front of it (the bundled Caddy with
   `--proxy caddy`, your own proxy, Cloudflare or Tailscale). Do not expose plain HTTP to the
   internet.
-- **Keep it updated.** The browser image ships Chromium from Debian. Its security patches arrive as
-  Open Revoke PATCH releases.
+- **Keep it updated.** The browser image ships Chromium from Alpine, the PostgreSQL and Caddy images
+  are built with each release. Their security patches arrive as Open Revoke PATCH releases.
 - **Verify what you download.** Every release lists SHA-256 sums of its files in `SHA256SUMS`.
   The release notes show how to check the `cosign` (3.0 or newer) signatures of the images, the Helm chart and
   `SHA256SUMS`, the SLSA Build Level 3 provenance of the images and files (`gh attestation verify`), and
@@ -104,7 +104,7 @@ Out of scope:
 
 - Releases are built only by GitHub Actions from a `vX.Y.Z` tag, on GitHub-hosted runners. Images
   are pushed only after the install, update, rollback and Kubernetes tests pass.
-- Both images are scanned with Trivy before they are pushed. A CRITICAL vulnerability with a fixed
+- The four images (app, browser, PostgreSQL, Caddy) are scanned with Trivy before they are pushed. A CRITICAL vulnerability with a fixed
   version stops the release; accepted findings are listed with a reason in `.trivyignore`.
 - Images carry an SBOM and build provenance, are signed with `cosign` (keyless, Sigstore), and get
   SLSA Build Level 3 provenance as GitHub artifact attestations, made by the isolated reusable

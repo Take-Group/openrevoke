@@ -23,14 +23,14 @@ port. Do not copy the volume. Removing the stack's volumes
 
 | File | What it does |
 |---|---|
-| `Dockerfile`, target `browser` | Debian trixie with Chromium, Xvnc, Matchbox, supervisor, socat and fonts. Websockify serves static files extracted from Debian's noVNC package without Node.js. Runs as `browser` (uid 1000). |
+| `Dockerfile`, target `browser` | Alpine with Chromium, Xvnc, Openbox, supervisor, socat, noVNC, websockify and fonts (`docker/browser/packages.txt`). Runs as `browser` (uid 1000). |
 | `docker/browser/supervisord.conf` | processes `xvnc`, `wm`, `chromium`, `cdp-proxy` (socat), `novnc` |
 | `docker/browser/entrypoint.sh` | removes the X lock after a container restart, sets `NOVNC_ALLOWED_ORIGINS` |
 | `docker/browser/apply-password-manager.sh` | queries `GET /api/browser/policy` and writes `password-manager.json` (`ExtensionInstallForcelist`, icon pinned through `ExtensionSettings.toolbar_pin`); prints "changed" when it changed |
 | `docker/browser/policy-sync.sh` | supervisor program: calls `apply-password-manager.sh` every 15 s, on a change runs `supervisorctl restart chromium` |
 | `docker/browser/start-chromium.sh` | removes `Singleton*` from the profile, starts Chromium with flags |
-| `docker/browser/start-wm.sh` | matchbox: the Chromium window is always maximized |
-| `docker/browser/chromium-policies.json` | fixed Chromium policy (`/etc/chromium/policies/managed/open-revoke.json`): Google search instead of Debian's DuckDuckGo. The password manager scripts (above) write the second file, `password-manager.json` |
+| `docker/browser/start-wm.sh`, `openbox.xml` | Openbox: every Chromium window is maximized, without a title bar and without key or mouse bindings |
+| `docker/browser/chromium-policies.json` | fixed Chromium policy (`/etc/chromium/policies/managed/open-revoke.json`): Google search. The password manager scripts (above) write the second file, `password-manager.json` |
 | `docker/browser/live.html` | live view in the panel (`BROWSER_LIVE_VIEW_URL`, default `/api/browser/live/live.html`; the WebSocket address is relative, so it works through the API and on the published port): the screen only, without the noVNC menu, reconnects, Cmd+V/Ctrl+V pastes the computer's clipboard (passwords from the password manager) through the browser's `paste` event, without clipboard permission; a copy made inside is not overwritten by the old Mac clipboard, on a Mac Cmd+key is sent as Ctrl+key; the full noVNC client is still at `/vnc.html` |
 | `compose.yaml` and `compose.dev.yaml`, service `browser` | volume `browser-profile:/profile`, `shm_size: 1gb`, CDP healthcheck; `compose.yaml` without ports; dev stack: noVNC `127.0.0.1:18412:6080`, CDP `127.0.0.1:18415`, network alias `open-revoke-browser` |
 | `backend/app/browser/live_proxy.py`, `backend/app/api/browser_live.py` | live view through the API: `GET /api/browser/live/{path}` (only `live.html`, `core/*.js`, `vendor/*.js`) and WebSocket `/api/browser/live/websockify` to `browser:6080`; only an admin with a panel session, WebSocket only from the same origin (`Origin` = `X-Forwarded-Host` or `Host`); `GET /api/browser` gives a member `live_view_url = null` |
@@ -65,7 +65,7 @@ Processes under supervisor (user `browser`, not root):
    at 2 it was too small next to the Mac cursor; `scaleCursor`, also private
    noVNC fields). Xvnc knows what changed on the screen; x11vnc polled
    the whole screen, so it was slower.
-2. `matchbox-window-manager`: keeps the Chromium window and its pop-up windows
+2. `openbox`: keeps the Chromium window and its pop-up windows
    (e.g. Google sign-in) maximized to the full screen.
 3. Headful Chromium: `--user-data-dir=/profile`,
    `--remote-debugging-port=9222`, `--remote-allow-origins=*`,
@@ -163,7 +163,7 @@ of the admin's password manager, which autofills sign-ins.
   clicks). The manager locks itself after inactivity: this is a security
   feature, not a bug. Autofill does not cover passkeys or push
   sign-in without the admin.
-- **Debian Chromium and force-install:** the extension comes from Google's CRX server
+- **Chromium and force-install:** the extension comes from Google's CRX server
   (`clients2.google.com`), not from the Web Store UI. To check that it installed:
   `chrome://policy` (should show `ExtensionInstallForcelist`) and
   `chrome://extensions` in the noVNC live view.

@@ -129,14 +129,16 @@ browser:
   tolerations: []
   affinity: {}
 
-# Bundled PostgreSQL (official image, service `postgres` in compose.yaml). Holds the app's
+# Bundled PostgreSQL 18 (service `postgres` in compose.yaml). Holds the app's
 # database and Temporal's two databases (temporal, temporal_visibility).
 postgresql:
   # -- false: use externalDatabase (RDS, Cloud SQL, CloudNativePG, ...).
   enabled: true
   image:
-    repository: postgres
-    tag: "18.7"
+    repository: ghcr.io/take-group/openrevoke
+    # -- Default: the chart's appVersion with the suffix "-postgres". The official image works too
+    # (repository postgres, tag "18.7"): both open the same data.
+    tag: ""
     pullPolicy: IfNotPresent
   persistence:
     size: 10Gi
@@ -166,12 +168,12 @@ externalDatabase:
   # SQL TLS without host verification), e.g. for RDS with rds.force_ssl.
   tls: false
 
-# Redis (official image, service `redis` in compose.yaml), no persistence, as in compose.yaml:
+# Valkey, the open source continuation of Redis (service `redis` in compose.yaml), no persistence:
 # short-lived state only (setup link, rate limits, locks, OAuth state, cached update check).
 redis:
   image:
-    repository: redis
-    tag: 8.12.2-trixie
+    repository: valkey/valkey
+    tag: 9.2.2-alpine
     pullPolicy: IfNotPresent
   resources:
     requests:
