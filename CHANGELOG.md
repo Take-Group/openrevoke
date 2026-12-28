@@ -13,6 +13,8 @@ Every change people notice adds one line under `[Unreleased]` in the same commit
 
 ## [Unreleased]
 
+## [0.4.0-rc.1] - 2026-12-28
+
 ### Changed
 
 - PostgreSQL and Caddy now come with Open Revoke, as the tags `X.Y.Z-postgres` and `X.Y.Z-caddy` of its
