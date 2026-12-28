@@ -12,7 +12,7 @@
 #                  the tests pass);
 #                  one tag set per image (X.Y.Z, X.Y, latest; a pre-release only X.Y.Z), cosign
 #                  keyless signature; the final release files and SHA256SUMS; GitHub artifact
-#                  attestations (SLSA Build Level 3 provenance) of both images and every file
+#                  attestations (SLSA Build Level 3 provenance) of the images and every file
 #   chart          the tested Helm chart pushed to oci://ghcr.io/take-group/charts and signed with
 #                  cosign; the Artifact Hub metadata (deploy/helm/artifacthub-repo.yml) next to it
 #   release        cosign signature of SHA256SUMS, immutable GitHub Release with the notes, bundle,
@@ -173,12 +173,14 @@ jobs:
     with:
       version: ${{ needs.prepare.outputs.version }}
       tags: ${{ needs.prepare.outputs.tags }}
-      browser-packages-key-amd64: ${{ needs.build-test.outputs.browser-packages-key-amd64 }}
-      browser-packages-key-arm64: ${{ needs.build-test.outputs.browser-packages-key-arm64 }}
       app-layers-amd64: ${{ needs.build-test.outputs.app-layers-amd64 }}
       app-layers-arm64: ${{ needs.build-test.outputs.app-layers-arm64 }}
       browser-layers-amd64: ${{ needs.build-test.outputs.browser-layers-amd64 }}
       browser-layers-arm64: ${{ needs.build-test.outputs.browser-layers-arm64 }}
+      postgres-layers-amd64: ${{ needs.build-test.outputs.postgres-layers-amd64 }}
+      postgres-layers-arm64: ${{ needs.build-test.outputs.postgres-layers-arm64 }}
+      caddy-layers-amd64: ${{ needs.build-test.outputs.caddy-layers-amd64 }}
+      caddy-layers-arm64: ${{ needs.build-test.outputs.caddy-layers-arm64 }}
     secrets:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
@@ -260,6 +262,8 @@ jobs:
       LATEST: ${{ needs.prepare.outputs.latest }}
       APP_DIGEST: ${{ needs.publish.outputs.app-digest }}
       BROWSER_DIGEST: ${{ needs.publish.outputs.browser-digest }}
+      POSTGRES_DIGEST: ${{ needs.publish.outputs.postgres-digest }}
+      CADDY_DIGEST: ${{ needs.publish.outputs.caddy-digest }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -314,6 +318,12 @@ jobs:
           cosign verify $BROWSER_IMAGE:$VERSION \\
             --certificate-identity "$publisher" \\
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          cosign verify $IMAGE:$VERSION-postgres \\
+            --certificate-identity "$publisher" \\
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          cosign verify $IMAGE:$VERSION-caddy \\
+            --certificate-identity "$publisher" \\
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
           cosign verify $CHART:$VERSION \\
             --certificate-identity "$identity" \\
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
@@ -336,6 +346,10 @@ jobs:
           gh attestation verify oci://$IMAGE@$APP_DIGEST --repo $GITHUB_REPOSITORY \\
             --signer-workflow $signer --source-ref $GITHUB_REF
           gh attestation verify oci://$BROWSER_IMAGE@$BROWSER_DIGEST --repo $GITHUB_REPOSITORY \\
+            --signer-workflow $signer --source-ref $GITHUB_REF
+          gh attestation verify oci://$IMAGE@$POSTGRES_DIGEST --repo $GITHUB_REPOSITORY \\
+            --signer-workflow $signer --source-ref $GITHUB_REF
+          gh attestation verify oci://$IMAGE@$CADDY_DIGEST --repo $GITHUB_REPOSITORY \\
             --signer-workflow $signer --source-ref $GITHUB_REF
           \`\`\`
           EOF

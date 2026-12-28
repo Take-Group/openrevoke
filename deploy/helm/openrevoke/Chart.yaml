@@ -40,9 +40,9 @@ annotations:
     - name: open-revoke-browser
       image: ghcr.io/take-group/openrevoke-browser:0.1.0
     - name: postgres
-      image: postgres:18.7
-    - name: redis
-      image: redis:8.12.2-trixie
+      image: ghcr.io/take-group/openrevoke:0.1.0-postgres
+    - name: valkey
+      image: valkey/valkey:9.2.2-alpine
     - name: temporal-server
       image: temporalio/server:1.32.4
     - name: temporal-admin-tools

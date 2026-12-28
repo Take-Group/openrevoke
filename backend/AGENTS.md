@@ -6,7 +6,7 @@ Product rules are in `../AGENTS.md`. This file covers the backend only.
 
 - Python 3.14+, FastAPI (Uvicorn), Pydantic 2 and pydantic-settings
 - SQLAlchemy 2 (async) with asyncpg on PostgreSQL 18; Alembic migrations
-- Temporal (workflows and activities), Redis 8 (locks, rate limits, sign-in tickets)
+- Temporal (workflows and activities), Redis protocol, served by Valkey 9 (locks, rate limits, sign-in tickets)
 - cryptography (Fernet) for connector secrets, structlog, httpx, playwright (CDP only)
 - uv for packages; ruff in the `dev` group
 

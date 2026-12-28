@@ -9,4 +9,4 @@ until [ -e /tmp/.X11-unix/X99 ] || [ "$i" -ge 100 ]; do
     sleep 0.1
 done
 
-exec /usr/bin/matchbox-window-manager -use_titlebar no -use_cursor yes
+exec /usr/bin/openbox --config-file /etc/xdg/openbox/rc.xml

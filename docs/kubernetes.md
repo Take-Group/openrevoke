@@ -20,7 +20,7 @@ password manager: few people with `exec`, `port-forward` or Secret access.
 | API, worker and panel | `Deployment` `<release>-app`, 1 replica, `Recreate`; ports 3000 (panel) and 8000 (API, in the cluster only) | `app` |
 | Shared Chromium | `StatefulSet` `<release>-browser`, PVC `profile` (5Gi), `/dev/shm` in memory (1Gi) | `browser` |
 | PostgreSQL 18 | `StatefulSet` `<release>-postgresql`, PVC `data` (10Gi); off for an external database | `postgres` |
-| Redis | `Deployment`, no persistence | `redis` |
+| Valkey (compatible with Redis) | `Deployment`, no persistence | `redis` |
 | Temporal | `Deployment` `<release>-temporal`; init containers wait for PostgreSQL and set up its schema | `temporal`, `temporal-schema-setup` |
 | Temporal namespace | init container of the app pod | `temporal-create-namespace` |
 | Secrets | `Secret` `<release>` with `OPEN_REVOKE_SECRET_KEY`, `POSTGRES_PASSWORD` and `REDIS_PASSWORD` | `.env` |

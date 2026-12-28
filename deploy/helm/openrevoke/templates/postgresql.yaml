@@ -1,5 +1,5 @@
 {{- /*
-The `postgres` service of compose.yaml: official image, one replica, data in a PVC. Off with
+The `postgres` service of compose.yaml: one replica, data in a PVC. Off with
 postgresql.enabled=false for a database you run yourself (externalDatabase).
 */ -}}
 {{- if .Values.postgresql.enabled }}
@@ -45,14 +45,11 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: postgresql
-          image: {{ include "open-revoke.image" (dict "root" . "image" .Values.postgresql.image) }}
+          image: {{ include "open-revoke.image" (dict "root" . "image" .Values.postgresql.image "suffix" "-postgres") }}
           imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
-          # The entrypoint starts as root to own the data directory and drops to postgres (gosu, no
-          # setuid binary): default capabilities stay, privilege escalation and syscalls do not.
+          # The postgres user of this image and of the official one; the data already belongs to it.
           securityContext:
-            allowPrivilegeEscalation: false
-            seccompProfile:
-              type: RuntimeDefault
+            {{- include "open-revoke.restrictedContainer" (dict "uid" 999 "gid" 999) | nindent 12 }}
           args: ["-c", "timezone={{ .Values.timezone }}", "-c", "log_timezone={{ .Values.timezone }}"]
           ports:
             - name: postgresql

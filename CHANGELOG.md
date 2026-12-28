@@ -13,10 +13,29 @@ Every change people notice adds one line under `[Unreleased]` in the same commit
 
 ## [Unreleased]
 
+### Changed
+
+- PostgreSQL and Caddy now come with Open Revoke, as the tags `X.Y.Z-postgres` and `X.Y.Z-caddy` of its
+  image. An ordinary `open-revoke update` (or `helm upgrade`) takes them and keeps the data: PostgreSQL
+  has the same version, the same sort order and the same volume, and `open-revoke rollback` opens it with
+  the official image again. The image leaves out what Open Revoke does not use: XML functions,
+  Kerberos, LDAP, JIT, PL/Perl, PL/Python, PL/Tcl, and line editing in `psql`.
+- Valkey 9.2 replaces Redis 8.12: same protocol, same password, `redis-cli` still works. It keeps no
+  data, as before: people stay signed in, only an unused setup link has to be made again.
+- The app image is based on Wolfi and the browser image on Alpine instead of Debian. If you installed
+  packages with `apt-get` on top of them, use `apk`.
+- PostgreSQL and Valkey now run without root and without any Linux capability.
+
 ### Security
 
-- Compose and Helm now use Temporal 1.32.4 and the Debian image of Redis 8.12.2, which has no known
-  HIGH or CRITICAL vulnerability with a fix; the Alpine image has.
+- The images had vulnerabilities that Debian lists without a fixed version, and we counted only those
+  with one. Trivy found, as HIGH or CRITICAL: app 79, browser 128, PostgreSQL 116, Caddy 22, Redis 52.
+  In this release: app 0, browser 0, Caddy 0, Valkey 0, Temporal 0, PostgreSQL 1.
+- The one left is CVE-2026-146838 in the C library of the PostgreSQL image, which Debian has not fixed. It
+  needs the character set CP1255 of the Yiddish locale, which the image does not have. We keep this C
+  library on purpose: another one sorts text in another order, and existing indexes would miss rows.
+- The shared browser now uses Chromium 159.0.8154.58 (Alpine).
+- Temporal 1.32.4.
 
 ## [0.3.3] - 2026-12-23
 

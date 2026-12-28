@@ -16,7 +16,7 @@ multi-arch images, SBOM, signing, SLSA provenance) runs only on GitHub.
   `Release X.Y.Z` and tags `vX.Y.Z` (no push). Its checks run in the dev stack's containers when the
   stack is up (the host `node_modules` may be stale), else on the host after `bun install`.
 - **Release bundle.** `scripts/build-release.sh X.Y.Z` builds `ghcr.io/take-group/openrevoke`
-  and `open-revoke-browser` for this machine's platform and writes
+  (also `-postgres` and `-caddy`) and `openrevoke-browser` for this machine's platform and writes
   `dist/releases/download/vX.Y.Z/` (bundle tar.gz, `install.sh`, `SHA256SUMS`, `VERSION`) plus
   `dist/releases/latest/download/VERSION`: the same paths as GitHub Releases, so the scripts
   read a local directory with `OPEN_REVOKE_RELEASES_URL=file://...`.
@@ -109,7 +109,7 @@ and `templates/app.yaml`; a new file mounted from `backend/temporal/` gets copie
 
 - `CHANGELOG.md`, `scripts/release.sh`, `scripts/build-release.sh`
 - `deploy/install.sh`, `deploy/open-revoke`, `deploy/lib/{common,backup,update}.sh`
-- `compose.yaml` (images, official PostgreSQL and Redis), `compose.build.yaml`, `Dockerfile`
+- `compose.yaml` (images, official Valkey and Temporal), `compose.build.yaml`, `Dockerfile`
 - `deploy/helm/openrevoke/` (chart), `deploy/helm/artifacthub-repo.yml`, `docs/kubernetes.md`
 - `backend/app/ops.py`, `backend/app/services/{update_check,system_info,maintenance}.py`,
   `backend/app/services/auth/setup_link.py`, `backend/app/api/system.py`,
@@ -149,14 +149,18 @@ OPEN_REVOKE_RELEASES_URL=file://$PWD/dist/releases \
   (`uses: actions/checkout@<sha> # v7.0.1`). Nothing updates them on its own:
   change the SHA and the comment together. A new action: resolve the SHA of a release tag, never a branch.
 - **Base images are pinned by digest** in the `Dockerfile` (`tag@sha256:...`); move
-  the tag and the digest together. The app upgrades Debian packages with each release.
-- **One build per image and platform**: `release-test.yml` builds both images for amd64 and arm64
+  the tag and the digest together. Every image upgrades its packages with each release.
+- **One build per image and platform**: `release-test.yml` builds the four images for amd64 and arm64
   at the same time and keeps the layers as artifacts of the run (`cache-<image>-<arch>`, a local
   BuildKit cache). `release-publish.yml` builds from that cache, so it only adds labels, SBOM and
   provenance and pushes. No GitHub Actions cache: an entry made on a tag is visible to that tag
-  only. Every release installs the newest Debian packages; `scripts/browser-packages-key.sh`
-  hashes the simulated upgrade and install plans for `docker/browser/packages.txt` and noVNC, and
-  both workflows pass the same hash as `BROWSER_PACKAGES_HASH`, one per platform.
+  only. Both workflows pass the version as `OPEN_REVOKE_VERSION`, so every release installs the
+  newest packages once.
+- **PostgreSQL and Caddy are tags of the app's repository** (`openrevoke:X.Y.Z-postgres`,
+  `openrevoke:X.Y.Z-caddy`), not packages of their own: a new package of ghcr.io can start private, and
+  then nobody could update. `OPEN_REVOKE_IMAGE` in `.env` (a mirror) covers them too.
+- **No scanner sees the compiled PostgreSQL.** `chromium-check.yml` compares its version and Caddy's with
+  the newest ones every week. Caddy's libraries are in `docker/caddy/go.mod`, which scanners read.
 - **Tests at the same time**: Trivy, the fresh install, the update with the rollback, and the chart
   on kind are separate jobs of `release-test.yml`. They load the same amd64 image archives
   (`image-<image>` artifacts) and the same release files. `publish` in `release.yml` needs all of
@@ -166,7 +170,7 @@ OPEN_REVOKE_RELEASES_URL=file://$PWD/dist/releases \
   run and fails when the pushed image's `diff_ids` differ (a cache miss would rebuild layers nobody
   checked). So published amd64 = tested amd64. Labels, SBOM and provenance live outside the layers.
   arm64 is not tested before publishing.
-- **Trivy** (`release-test.yml`) scans both images before anything is pushed. A CRITICAL with a
+- **Trivy** (`release-test.yml`) scans the images before anything is pushed. A CRITICAL with a
   fixed version fails the release: bump the package or base image, or add the CVE to
   `.trivyignore` with a reason and a date to check again. HIGH and CRITICAL go to the Security tab.
   The organization's daily Trivy scan of the repository (lockfiles and base images) is separate.
@@ -175,7 +179,7 @@ OPEN_REVOKE_RELEASES_URL=file://$PWD/dist/releases \
   verifier pins it with `gh attestation verify --signer-workflow
   Take-Group/openrevoke/.github/workflows/release-publish.yml` (GitHub docs: "Using artifact
   attestations and reusable workflows to achieve SLSA v1 Build Level 3"). `tag-and-sign` attests
-  the multi-arch index digests and pushes the attestation to ghcr.io, then copies both indexes
+  the multi-arch index digests and pushes the attestation to ghcr.io, then copies the indexes
   unchanged (same digests, same tags) to Docker Hub `docker.io/takegroup/openrevoke[-browser]`
   and signs them there with cosign (login: variable `DOCKERHUB_USERNAME`, secret
   `DOCKERHUB_TOKEN`, a Read & Write access token of the Docker Hub account); `release-files` attests every

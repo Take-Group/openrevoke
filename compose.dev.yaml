@@ -53,7 +53,10 @@ x-backend: &backend
 
 services:
   postgres:
-    image: postgres:18.7
+    # The first build compiles PostgreSQL: a few minutes.
+    build:
+      context: .
+      target: postgres
     command: ["postgres", "-c", "timezone=${TZ:-UTC}", "-c", "log_timezone=${TZ:-UTC}"]
     environment:
       TZ: ${TZ:-UTC}
@@ -72,9 +75,10 @@ services:
       retries: 5
 
   redis:
-    image: redis:8.12.2-trixie
+    image: valkey/valkey:9.2.2-alpine
+    user: valkey
     # A fixed development password, so the app's Redis sign-in runs here as in compose.yaml.
-    command: ["redis-server", "--requirepass", "open-revoke-dev"]
+    command: ["valkey-server", "--requirepass", "open-revoke-dev"]
     environment:
       TZ: ${TZ:-UTC}
       REDISCLI_AUTH: open-revoke-dev

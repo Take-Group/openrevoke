@@ -48,9 +48,10 @@ app.kubernetes.io/component: {{ .component }}
 app.kubernetes.io/component: {{ .component }}
 {{- end }}
 
-{{/* image: repository:tag, the tag defaulting to the chart's appVersion. */}}
+{{/* image: repository:tag, the tag defaulting to the chart's appVersion, with .suffix when given
+("-postgres": a tag of the app's repository). */}}
 {{- define "open-revoke.image" -}}
-{{- printf "%s:%s" .image.repository (toString (default .root.Chart.AppVersion .image.tag)) }}
+{{- printf "%s:%s" .image.repository (toString (default (printf "%s%s" .root.Chart.AppVersion (default "" .suffix)) .image.tag)) }}
 {{- end }}
 
 {{- define "open-revoke.secretName" -}}

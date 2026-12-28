@@ -14,7 +14,8 @@
 #   <out>/download/v0.1.0/VERSION
 #   <out>/latest/download/VERSION                    newest final release (not for -rc builds)
 #
-# Images are tagged ghcr.io/take-group/openrevoke[-browser]:<version> and stay local; pushing,
+# Images are tagged ghcr.io/take-group/openrevoke[-browser]:<version> and
+# ghcr.io/take-group/openrevoke:<version>-{postgres,caddy} and stay local; pushing,
 # multi-arch builds and signing come with the GitHub workflow.
 set -eu
 
@@ -51,7 +52,12 @@ if [ "$SKIP_IMAGES" = 0 ]; then
     echo "==> Building $IMAGE:$VERSION ${PLATFORM:-for this machine}"
     docker build "$@" --target app --build-arg "OPEN_REVOKE_VERSION=$VERSION" -t "$IMAGE:$VERSION" .
     echo "==> Building $BROWSER_IMAGE:$VERSION"
-    docker build "$@" --target browser --label "org.opencontainers.image.version=$VERSION" -t "$BROWSER_IMAGE:$VERSION" .
+    docker build "$@" --target browser --build-arg "OPEN_REVOKE_VERSION=$VERSION" \
+        --label "org.opencontainers.image.version=$VERSION" -t "$BROWSER_IMAGE:$VERSION" .
+    for target in postgres caddy; do
+        echo "==> Building $IMAGE:$VERSION-$target"
+        docker build "$@" --target "$target" --build-arg "OPEN_REVOKE_VERSION=$VERSION" -t "$IMAGE:$VERSION-$target" .
+    done
 fi
 
 echo "==> Bundle"

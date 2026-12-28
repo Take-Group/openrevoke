@@ -44,7 +44,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
       redis:
-        image: redis:8.12.1-alpine
+        image: valkey/valkey:9.2.2-alpine
         ports:
           - 6379:6379
         options: >-
@@ -91,6 +91,24 @@ jobs:
       # Unit tests and the integration tests against the migrated database above.
       - name: Tests
         run: uv run pytest
+
+  postgres:
+    name: PostgreSQL image (regression tests, volumes)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: PostgreSQL's own regression tests
+        run: docker build --target postgres-check .
+
+      # The volume of the official image has to open in this one and again in the official one.
+      - name: Volumes of the official image and back
+        run: |
+          docker build --target postgres --tag openrevoke-postgres:ci .
+          scripts/test-postgres-image.sh openrevoke-postgres:ci
 
   frontend:
     name: Panel (lint, typecheck, build)
