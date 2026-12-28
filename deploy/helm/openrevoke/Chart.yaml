@@ -42,8 +42,8 @@ annotations:
     - name: postgres
       image: postgres:18.7
     - name: redis
-      image: redis:8.12.1-alpine
+      image: redis:8.12.2-trixie
     - name: temporal-server
-      image: temporalio/server:1.32.3
+      image: temporalio/server:1.32.4
     - name: temporal-admin-tools
-      image: temporalio/admin-tools:1.32.3
+      image: temporalio/admin-tools:1.32.4
